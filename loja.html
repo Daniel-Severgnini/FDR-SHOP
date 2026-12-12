@@ -69,8 +69,18 @@ function reqApi(query, callback) {
   xhr.open("GET", "/api/cs?" + query, true);
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
-      callback(xhr.status, xhr.responseText ? JSON.parse(xhr.responseText) : null);
+      var resposta = null;
+      try {
+        resposta = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch (e) {
+        callback(xhr.status, null);
+        return;
+      }
+      callback(xhr.status, resposta);
     }
+  };
+  xhr.onerror = function() {
+    callback(0, null);
   };
   xhr.send();
 }
@@ -80,7 +90,10 @@ function carregarTudo() {
     document.getElementById("aviso").innerHTML = "Modo visualizacao (abra com /loja no CS 1.6 para comprar).";
   }
   reqApi("acao=loja_web&authid=" + encodeURIComponent(authid), function(st, res) {
-    if (!res) return;
+    if (st < 200 || st >= 300 || !res) {
+      document.getElementById("lista-skins").innerHTML = "Erro ao carregar catalogo. Tente novamente.";
+      return;
+    }
     document.getElementById("saldo-txt").innerHTML = res.saldo || 0;
     todasSkins = res.skins || [];
     meuInventario = {};
