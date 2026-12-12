@@ -48,9 +48,6 @@
 <div class="grid" id="lista-skins">Carregando catalogo...</div>
 
 <script>
-var SUPABASE_URL = "https://mtrxakfgommfgkmkhsem.supabase.co";
-var SUPABASE_ANON_KEY = "sb_publishable_of0G-ISCks5rDffjUV1ASQ_RVXIXDZO";
-
 var authid = getParam("authid");
 var todasSkins = [];
 var meuInventario = {};
@@ -66,44 +63,39 @@ function getParam(nome) {
   return "";
 }
 
-function reqSupabase(endpoint, method, body, callback) {
+function reqApi(query, callback) {
   var xhr = new XMLHttpRequest();
-  xhr.open(method, SUPABASE_URL + endpoint, true);
-  xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
-  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.open("GET", "/api/cs?" + query, true);
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
       callback(xhr.status, xhr.responseText ? JSON.parse(xhr.responseText) : null);
     }
   };
-  xhr.send(body ? JSON.stringify(body) : null);
+  xhr.send();
 }
 
 function carregarTudo() {
   if (!authid) {
-    document.getElementById("aviso").innerHTML = "Digite /loja dentro do servidor CS 1.6 para comprar!";
-  } else {
-    reqSupabase("/rest/v1/jogadores?authid=eq." + encodeURIComponent(authid), "GET", null, function(st, res) {
-      if (res && res.length > 0) document.getElementById("saldo-txt").innerHTML = res[0].moedas;
-    });
-    reqSupabase("/rest/v1/inventario?authid=eq." + encodeURIComponent(authid), "GET", null, function(st, res) {
-      meuInventario = {};
-      if (res) {
-        for (var i = 0; i < res.length; i++) meuInventario[res[i].skin_id] = res[i].equipada;
-      }
-      renderizar();
-    });
+    document.getElementById("aviso").innerHTML = "Modo visualizacao (abra com /loja no CS 1.6 para comprar).";
   }
-
-  reqSupabase("/rest/v1/skins?select=*&order=id.asc", "GET", null, function(st, res) {
-    todasSkins = res || [];
+  reqApi("acao=loja_web&authid=" + encodeURIComponent(authid), function(st, res) {
+    if (!res) return;
+    document.getElementById("saldo-txt").innerHTML = res.saldo || 0;
+    todasSkins = res.skins || [];
+    meuInventario = {};
+    if (res.inventario) {
+      for (var i = 0; i < res.inventario.length; i++) {
+        meuInventario[res.inventario[i].skin_id] = res.inventario[i].equipada;
+      }
+    }
     renderizar();
   });
 }
 
 function comprarSkin(skinId) {
+  if (!authid) return;
   document.getElementById("aviso").innerHTML = "Processando compra...";
-  reqSupabase("/rest/v1/rpc/comprar_skin", "POST", { p_authid: authid, p_skin_id: skinId }, function(st, res) {
+  reqApi("acao=comprar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId, function(st, res) {
     if (res && res.sucesso) {
       document.getElementById("aviso").innerHTML = "Compra concluida! Digite /atualizar no chat ou troque de arma.";
       carregarTudo();
@@ -114,8 +106,9 @@ function comprarSkin(skinId) {
 }
 
 function equiparSkin(skinId) {
+  if (!authid) return;
   document.getElementById("aviso").innerHTML = "Equipando...";
-  reqSupabase("/rest/v1/rpc/equipar_skin", "POST", { p_authid: authid, p_skin_id: skinId }, function(st, res) {
+  reqApi("acao=equipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId, function(st, res) {
     if (res && res.sucesso) {
       document.getElementById("aviso").innerHTML = "Skin equipada! Digite /atualizar no chat para aplicar agora.";
       carregarTudo();

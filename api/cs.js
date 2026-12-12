@@ -1,10 +1,6 @@
 export default async function handler(req, res) {
   const { acao, authid, nome, valor, skin_id, secret } = req.query;
 
-  if (secret !== "FDR_SEGREDO_2026") {
-    return res.status(403).send("ERRO_AUTH");
-  }
-
   const SUPA_URL = process.env.STORAGE_SUPABASE_URL;
   const SUPA_KEY = process.env.STORAGE_SUPABASE_SERVICE_ROLE_KEY || process.env.STORAGE_SUPABASE_SECRET_KEY;
 
@@ -14,47 +10,55 @@ export default async function handler(req, res) {
   };
 
   try {
+    // --- ROTAS PÚBLICAS DO SITE (MOTD / NAVEGADOR) ---
+    if (acao === "loja_web") {
+      const rSkins = await fetch(`${SUPA_URL}/rest/v1/skins?select=*&order=id.asc`, { headers });
+      const skins = await rSkins.json();
+
+      let saldo = 0;
+      let inventario = [];
+
+      if (authid) {
+        const rJog = await fetch(`${SUPA_URL}/rest/v1/jogadores?authid=eq.${encodeURIComponent(authid)}`, { headers });
+        const jogs = await rJog.json();
+        if (jogs.length > 0) saldo = jogs[0].moedas;
+
+        const rInv = await fetch(`${SUPA_URL}/rest/v1/inventario?authid=eq.${encodeURIComponent(authid)}`, { headers });
+        inventario = await rInv.json();
+      }
+
+      return res.status(200).json({ saldo, skins, inventario });
+    }
+
+    if (acao === "comprar_web") {
+      const rComp = await fetch(`${SUPA_URL}/rest/v1/rpc/comprar_skin`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_authid: authid, p_skin_id: parseInt(skin_id, 10) })
+      });
+      const resComp = await rComp.json();
+      return res.status(200).json(resComp);
+    }
+
+    if (acao === "equipar_web") {
+      const rEq = await fetch(`${SUPA_URL}/rest/v1/rpc/equipar_skin`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_authid: authid, p_skin_id: parseInt(skin_id, 10) })
+      });
+      const resEq = await rEq.json();
+      return res.status(200).json(resEq);
+    }
+
+    // --- ROTAS PROTEGIDAS DO SERVIDOR CS 1.6 ---
+    if (secret !== "FDR_SEGREDO_2026") {
+      return res.status(403).send("ERRO_AUTH");
+    }
+
     if (acao === "lista_modelos") {
       const r = await fetch(`${SUPA_URL}/rest/v1/skins?select=modelo_caminho`, { headers });
       const skins = await r.json();
       return res.status(200).send(skins.map(s => s.modelo_caminho).join("\n"));
-    }
-
-    if (acao === "catalogo") {
-      const rSkins = await fetch(`${SUPA_URL}/rest/v1/skins?select=id,nome,categoria,preco,modelo_caminho&order=id.asc`, { headers });
-      const skins = await rSkins.json();
-
-      const rInv = await fetch(`${SUPA_URL}/rest/v1/inventario?authid=eq.${encodeURIComponent(authid)}`, { headers });
-      const inv = await rInv.json();
-      const mapInv = {};
-      inv.forEach(i => { mapInv[i.skin_id] = i.equipada ? 2 : 1; });
-
-      const linhas = skins.map(s => `${s.id}|${s.categoria}|${s.preco}|${mapInv[s.id] || 0}|${s.nome}`);
-      return res.status(200).send(linhas.join("\n"));
-    }
-
-    if (acao === "acao_skin") {
-      const idSkin = parseInt(skin_id, 10);
-      const rInv = await fetch(`${SUPA_URL}/rest/v1/inventario?authid=eq.${encodeURIComponent(authid)}&skin_id=eq.${idSkin}`, { headers });
-      const inv = await rInv.json();
-
-      if (inv.length === 0) {
-        const rComp = await fetch(`${SUPA_URL}/rest/v1/rpc/comprar_skin`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ p_authid: authid, p_skin_id: idSkin })
-        });
-        const resComp = await rComp.json();
-        if (!resComp.sucesso) return res.status(200).send(`ERRO|${resComp.erro}`);
-      }
-
-      await fetch(`${SUPA_URL}/rest/v1/rpc/equipar_skin`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ p_authid: authid, p_skin_id: idSkin })
-      });
-
-      return res.status(200).send("OK|Skin equipada com sucesso!");
     }
 
     if (acao === "sync") {
