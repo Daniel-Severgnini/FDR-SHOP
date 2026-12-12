@@ -22,6 +22,7 @@
   .comprar { background: #238636; color: #fff; }
   .equipar { background: #1f6feb; color: #fff; }
   .equipada { background: #30363d; color: #8b949e; cursor: default; }
+  .desequipar { background: #da3633; color: #ffffff; cursor: pointer; }
   #aviso { text-align: center; color: #e3b341; font-weight: bold; margin-bottom: 10px; }
 </style>
 </head>
@@ -116,6 +117,19 @@ function equiparSkin(skinId) {
   });
 }
 
+function desequiparSkin(skinId) {
+  if (!authid) return;
+  document.getElementById("aviso").innerHTML = "Desequipando...";
+  reqApi("acao=desequipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId, function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Skin desequipada! Digite /atualizar no chat ou troque de arma.";
+      carregarTudo();
+    } else {
+      document.getElementById("aviso").innerHTML = "Erro ao desequipar: " + (res && res.erro ? res.erro : "tente novamente");
+    }
+  });
+}
+
 function renderizar() {
   var html = "";
   for (var i = 0; i < todasSkins.length; i++) {
@@ -127,7 +141,7 @@ function renderizar() {
     var botao = "";
 
     if (equipada) {
-      botao = '<button class="btn-acao equipada" disabled>EQUIPADA</button>';
+      botao = '<button class="btn-acao desequipar" onclick="desequiparSkin(' + s.id + ')">DESEQUIPAR</button>';
     } else if (jaTem) {
       botao = '<button class="btn-acao equipar" onclick="equiparSkin(' + s.id + ')">EQUIPAR</button>';
     } else {

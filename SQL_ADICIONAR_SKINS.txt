@@ -1,0 +1,82 @@
+FDR LOJA DE SKINS - RPC DE DESEQUIPAR E EXEMPLOS SQL
+===================================================
+
+1. RPC DE DESEQUIPAR
+--------------------
+Execute este bloco no Supabase > SQL Editor. Ele permite que o endpoint Vercel
+chame a funcao como service_role e so altera uma skin que pertence ao AuthID.
+
+create or replace function public.desequipar_skin(p_authid text, p_skin_id integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_authid is null or length(trim(p_authid)) = 0 then
+    return jsonb_build_object('sucesso', false, 'erro', 'AuthID invalido');
+  end if;
+
+  if not exists (
+    select 1 from public.inventario
+    where authid = p_authid and skin_id = p_skin_id
+  ) then
+    return jsonb_build_object('sucesso', false, 'erro', 'Skin nao pertence ao jogador');
+  end if;
+
+  update public.inventario
+    set equipada = false
+    where authid = p_authid and skin_id = p_skin_id;
+
+  return jsonb_build_object('sucesso', true, 'erro', null);
+end;
+$$;
+
+revoke all on function public.desequipar_skin(text, integer) from public;
+grant execute on function public.desequipar_skin(text, integer) to service_role;
+
+
+2. CADASTRAR SKINS
+------------------
+O esquema original da loja pode nao ter a coluna `codigo`. Execute uma vez:
+
+alter table public.skins add column if not exists codigo text;
+
+Passo a passo para cada skin:
+1. Coloque a imagem PNG em `images/` no projeto do site Vercel.
+   Exemplo: `images/faca_exemplo.png`.
+2. Coloque o modelo MDL em `cstrike/models/fdr_loja/armas/` no servidor e
+   replique o mesmo caminho e arquivo no FastDL.
+3. Atualize o dominio das imagens no INSERT abaixo, remova os comentarios das
+   linhas do INSERT e execute no SQL Editor do Supabase.
+4. Troque de mapa no CS 1.6 para precachear os modelos configurados.
+
+Os INSERTs a seguir sao exemplos comentados para todas as categorias aceitas.
+Revise codigos, precos, URLs, nomes de arquivos e caminhos antes de executar.
+
+-- INSERT INTO public.skins
+--   (codigo, nome, categoria, preco, imagem_url, modelo_caminho)
+-- VALUES
+--   ('faca_exemplo', 'Faca Exemplo', 'faca', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/faca_exemplo.png',
+--    'models/fdr_loja/armas/v_faca_exemplo.mdl'),
+--   ('ak47_exemplo', 'AK-47 Exemplo', 'ak47', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/ak47_exemplo.png',
+--    'models/fdr_loja/armas/v_ak47_exemplo.mdl'),
+--   ('m4a1_exemplo', 'M4A1 Exemplo', 'm4a1', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/m4a1_exemplo.png',
+--    'models/fdr_loja/armas/v_m4a1_exemplo.mdl'),
+--   ('awp_exemplo', 'AWP Exemplo', 'awp', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/awp_exemplo.png',
+--    'models/fdr_loja/armas/v_awp_exemplo.mdl'),
+--   ('deagle_exemplo', 'Deagle Exemplo', 'deagle', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/deagle_exemplo.png',
+--    'models/fdr_loja/armas/v_deagle_exemplo.mdl');
+
+Observacoes:
+- `imagem_url` deve ser a URL publica HTTPS da imagem ja enviada para Vercel.
+- `modelo_caminho` e relativo a `cstrike/` e deve ser igual no servidor,
+  em `fdr_models.ini` e no FastDL.
+- As categorias aceitas sao `faca`, `ak47`, `m4a1`, `awp` e `deagle`.
+- Nao cadastre o mesmo `codigo` mais de uma vez. `codigo` e identificador
+  administrativo; a loja usa o ID numerico gerado no banco.

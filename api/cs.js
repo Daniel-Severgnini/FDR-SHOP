@@ -2,29 +2,40 @@ export default async function handler(req, res) {
   const { acao, authid, nome, valor, skin_id, secret } = req.query;
 
   const SUPA_URL = process.env.STORAGE_SUPABASE_URL;
-  const SUPA_KEY = process.env.STORAGE_SUPABASE_SERVICE_ROLE_KEY || process.env.STORAGE_SUPABASE_SECRET_KEY;
-
-  const headers = {
-    "apikey": SUPA_KEY,
-    "Content-Type": "application/json"
-  };
+  const SUPA_KEY = process.env.STORAGE_SUPABASE_SERVICE_ROLE_KEY;
 
   try {
+    if (!SUPA_URL || !SUPA_KEY) {
+      return res.status(500).send("ERRO_CONFIG_SUPABASE");
+    }
+
+    const headers = {
+      "apikey": SUPA_KEY,
+      "Authorization": `Bearer ${SUPA_KEY}`,
+      "Content-Type": "application/json"
+    };
+    const readJson = async (response, errorCode) => {
+      if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(`${errorCode}: ${detail}`);
+      }
+      return response.json();
+    };
     // --- ROTAS PÚBLICAS DO SITE (MOTD / NAVEGADOR) ---
     if (acao === "loja_web") {
-      const rSkins = await fetch(`${SUPA_URL}/rest/v1/skins?select=*&order=id.asc`, { headers });
-      const skins = await rSkins.json();
+      const rSkins = await fetch(`${SUPA_URL}/rest/v1/skins?select=*&ativo=eq.true&order=id.asc`, { headers });
+      const skins = await readJson(rSkins, "ERRO_SUPA_SKINS");
 
       let saldo = 0;
       let inventario = [];
 
       if (authid) {
         const rJog = await fetch(`${SUPA_URL}/rest/v1/jogadores?authid=eq.${encodeURIComponent(authid)}`, { headers });
-        const jogs = await rJog.json();
+        const jogs = await readJson(rJog, "ERRO_SUPA_JOGADOR");
         if (jogs.length > 0) saldo = jogs[0].moedas;
 
         const rInv = await fetch(`${SUPA_URL}/rest/v1/inventario?authid=eq.${encodeURIComponent(authid)}`, { headers });
-        inventario = await rInv.json();
+        inventario = await readJson(rInv, "ERRO_SUPA_INVENTARIO");
       }
 
       return res.status(200).json({ saldo, skins, inventario });
@@ -36,7 +47,7 @@ export default async function handler(req, res) {
         headers,
         body: JSON.stringify({ p_authid: authid, p_skin_id: parseInt(skin_id, 10) })
       });
-      const resComp = await rComp.json();
+      const resComp = await readJson(rComp, "ERRO_SUPA_RPC_COMPRA");
       return res.status(200).json(resComp);
     }
 
@@ -46,25 +57,38 @@ export default async function handler(req, res) {
         headers,
         body: JSON.stringify({ p_authid: authid, p_skin_id: parseInt(skin_id, 10) })
       });
-      const resEq = await rEq.json();
+      const resEq = await readJson(rEq, "ERRO_SUPA_RPC_EQUIPAR");
       return res.status(200).json(resEq);
     }
 
+    if (acao === "desequipar_web") {
+      const rDes = await fetch(`${SUPA_URL}/rest/v1/rpc/desequipar_skin`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_authid: authid, p_skin_id: parseInt(skin_id, 10) })
+      });
+      const resDes = await readJson(rDes, "ERRO_SUPA_RPC_DESEQUIPAR");
+      return res.status(200).json(resDes);
+    }
+
     // --- ROTAS PROTEGIDAS DO SERVIDOR CS 1.6 ---
-    if (secret !== "FDR_SEGREDO_2026") {
+    if (!process.env.FDR_API_SECRET || secret !== process.env.FDR_API_SECRET) {
       return res.status(403).send("ERRO_AUTH");
     }
 
     if (acao === "lista_modelos") {
-      const r = await fetch(`${SUPA_URL}/rest/v1/skins?select=modelo_caminho`, { headers });
-      const skins = await r.json();
-      return res.status(200).send(skins.map(s => s.modelo_caminho).join("\n"));
+      const r = await fetch(`${SUPA_URL}/rest/v1/skins?select=modelo_caminho&ativo=eq.true`, { headers });
+      const skins = await readJson(r, "ERRO_SUPA_MODELOS");
+      return res.status(200).send(skins.map(s => s.modelo_caminho).filter(Boolean).join("\n"));
     }
 
     if (acao === "sync") {
+      if (!authid) {
+        return res.status(400).send("ERRO_AUTHID_AUSENTE");
+      }
       const addMoedas = parseInt(valor || "0", 10);
       let rJog = await fetch(`${SUPA_URL}/rest/v1/jogadores?authid=eq.${encodeURIComponent(authid)}`, { headers });
-      let jogadores = await rJog.json();
+      let jogadores = await readJson(rJog, "ERRO_SUPA_SELECT");
       let saldoAtual = 0;
 
       if (jogadores.length === 0) {
@@ -98,14 +122,17 @@ export default async function handler(req, res) {
         `${SUPA_URL}/rest/v1/inventario?authid=eq.${encodeURIComponent(authid)}&equipada=eq.true&select=skins(categoria,modelo_caminho)`,
         { headers }
       );
-      const inv = await rInv.json();
-      const equipadas = inv.map(item => `${item.skins.categoria}|${item.skins.modelo_caminho}`).join(";");
+      const inv = await readJson(rInv, "ERRO_SUPA_INVENTARIO_EQUIPADO");
+      const equipadas = inv
+        .filter(item => item.skins)
+        .map(item => `${item.skins.categoria}|${item.skins.modelo_caminho}`)
+        .join(";");
 
       return res.status(200).send(`SALDO=${saldoAtual}\nEQUIPADAS=${equipadas}`);
     }
 
     return res.status(400).send("ACAO_INVALIDA");
   } catch (err) {
-    return res.status(500).send("ERRO_SERVIDOR");
+    return res.status(500).send(err instanceof Error ? err.message : "ERRO_SERVIDOR_DESCONHECIDO");
   }
 }
