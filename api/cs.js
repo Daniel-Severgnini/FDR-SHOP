@@ -5,8 +5,9 @@ export default async function handler(req, res) {
     return res.status(403).send("ERRO_AUTH");
   }
 
-  const SUPA_URL = process.env.SUPABASE_URL;
-  const SUPA_KEY = process.env.SUPABASE_SERVICE_KEY;
+  const SUPA_URL = process.env.STORAGE_SUPABASE_URL;
+  const SUPA_KEY = process.env.STORAGE_SUPABASE_SERVICE_ROLE_KEY || process.env.STORAGE_SUPABASE_SECRET_KEY;
+
   const headers = {
     "apikey": SUPA_KEY,
     "Content-Type": "application/json"
@@ -15,6 +16,7 @@ export default async function handler(req, res) {
   try {
     if (acao === "lista_modelos") {
       const r = await fetch(`${SUPA_URL}/rest/v1/skins?select=modelo_caminho`, { headers });
+      if (!r.ok) return res.status(500).send(await r.text());
       const skins = await r.json();
       return res.status(200).send(skins.map(s => s.modelo_caminho).join("\n"));
     }
@@ -22,6 +24,7 @@ export default async function handler(req, res) {
     if (acao === "sync") {
       const addMoedas = parseInt(valor || "0", 10);
       let rJog = await fetch(`${SUPA_URL}/rest/v1/jogadores?authid=eq.${encodeURIComponent(authid)}`, { headers });
+      if (!rJog.ok) return res.status(500).send(await rJog.text());
       let jogadores = await rJog.json();
       let saldoAtual = 0;
 
@@ -54,8 +57,8 @@ export default async function handler(req, res) {
       return res.status(200).send(`SALDO=${saldoAtual}\nEQUIPADAS=${equipadas}`);
     }
 
-    return res.status(400).send("AÇÃO_INVALIDA");
+    return res.status(400).send("ACAO_INVALIDA");
   } catch (err) {
-    return res.status(500).send("ERRO_SERVIDOR");
+    return res.status(500).send("ERRO: " + err.message);
   }
 }
