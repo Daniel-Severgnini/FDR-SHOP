@@ -4,21 +4,21 @@ TUTORIAL DE INSTALACAO - FDR LOJA DE SKINS CS 1.6
 ESTRUTURA DO PACOTE
 -------------------
 Site_Vercel/                 Frontend, API serverless e imagens.
-Servidor_CS16/               Fontes/configuracao do servidor AMX Mod X.
+Servidor_CS16/               Plugin compilado, fonte, configuracao e modelos AMX Mod X.
 SQL_ADICIONAR_SKINS.txt      RPC de desequipar e exemplos de cadastro de skins.
 TUTORIAL_INSTALACAO.txt      Este guia.
 
 IMPORTANTE SOBRE SEGREDOS
 -------------------------
-O arquivo fdr_loja_armas.sma nao deve conter a chave privada da API. O plugin
-le o valor do arquivo local:
-  cstrike/addons/amxmodx/configs/fdr_api_secret.ini
+Nesta versao, API_SECRET esta definido diretamente em
+Servidor_CS16/addons/amxmodx/scripting/fdr_loja_armas.sma e tambem fica dentro
+do .amxx compilado. Configure FDR_API_SECRET na Vercel com exatamente o mesmo
+valor. Sem essa variavel, ou se os valores divergirem, as rotas do servidor
+retornam 403 ERRO_AUTH antes de consultar o Supabase.
 
-Coloque nesse arquivo, em uma unica linha, o segredo privado que voce definiu
-em FDR_API_SECRET na Vercel. O mesmo valor precisa existir nos dois lados.
-Nao envie esse arquivo ao FastDL, nao o publique e nao o versione.
-O segredo usado pelo servidor CS e enviado em HTTP pela porta 80; por isso, use
-uma rede confiavel ou migre o transporte para HTTPS antes de usar em producao.
+Nao publique nem distribua o .sma ou o .amxx se API_SECRET for um segredo real.
+O plugin envia esse valor na query HTTP pela porta 80; migre para segredo local
+fora do codigo e transporte HTTPS antes de usar em producao.
 
 1. CONFIGURAR O SUPABASE
 ------------------------
@@ -227,7 +227,7 @@ autenticam que quem enviou p_authid e seu proprietario.
    STORAGE_SUPABASE_URL = URL do projeto Supabase, por exemplo
      https://<project-ref>.supabase.co
    STORAGE_SUPABASE_SERVICE_ROLE_KEY = chave service_role do projeto.
-   FDR_API_SECRET = o mesmo segredo privado configurado no servidor CS.
+  FDR_API_SECRET = exatamente o valor de API_SECRET usado pelo plugin no servidor.
 3. Configure as variaveis para Production e para Preview se for usa-lo.
 4. Faca Deploy e confirme que o dominio publicado e
    https://fdr-navy.vercel.app.
@@ -268,21 +268,25 @@ as rotas de servidor.
 
 4. INSTALAR NO SERVIDOR COUNTER-STRIKE 1.6
 -----------------------------------------
-1. Copie a pasta `Servidor_CS16` para a instalacao do servidor. A estrutura
-   final precisa ficar sob `cstrike/`.
-2. Abra addons/amxmodx/configs/modules.ini e descomente/ative `sockets`.
-   Reinicie o servidor e confirme `sockets_amxx.dll` carregado.
-3. Compile:
+1. Copie o conteudo de `Servidor_CS16` para a instalacao do servidor. A estrutura
+  final precisa ficar sob `cstrike/`.
+2. O pacote inclui o plugin compilado em
+  `addons/amxmodx/plugins/fdr_loja_armas.amxx`. Confirme que esse arquivo foi
+  copiado para a pasta `plugins/`.
+3. Abra addons/amxmodx/configs/modules.ini e habilite `sockets` e `csx`.
+  Reinicie o servidor e confirme que os modulos foram carregados. Os modulos
+  devem corresponder ao sistema do servidor (Linux .so ou Windows .dll).
+4. Se alterar a fonte, recompile com o compilador AMXX 1.10:
    addons/amxmodx/scripting/amxxpc.exe fdr_loja_armas.sma
      -iaddons/amxmodx/scripting/include
      -oaddons/amxmodx/plugins/fdr_loja_armas.amxx
    Ajuste os caminhos conforme seu diretorio de trabalho.
-4. Adicione `fdr_loja_armas.amxx` ao plugins.ini.
-5. Crie `addons/amxmodx/configs/fdr_models.ini` com um caminho de modelo por
+5. Adicione `fdr_loja_armas.amxx` ao plugins.ini.
+6. Crie `addons/amxmodx/configs/fdr_models.ini` com um caminho de modelo por
    linha, relativo a cstrike, por exemplo:
      models/fdr_loja/armas/v_ak_vulcan.mdl
      models/fdr_loja/armas/v_m4_asiimov.mdl
-6. Copie os modelos de arma para cstrike/models/fdr_loja/armas/ e espelhe
+7. Copie os modelos de arma para cstrike/models/fdr_loja/armas/ e espelhe
    exatamente essa hierarquia na raiz FastDL. O modelo deve estar precacheado
    antes de ser aplicado.
    No server.cfg, habilite os downloads e aponte sv_downloadurl para a raiz
@@ -291,10 +295,9 @@ as rotas de servidor.
      sv_downloadurl "http://SEU_DOMINIO_FASTDL/cstrike"
    Confira no navegador que /models/fdr_loja/armas/<modelo>.mdl retorna o
    arquivo. Ajuste o sufixo /cstrike conforme a estrutura publica do seu host.
-7. Crie localmente `addons/amxmodx/configs/fdr_api_secret.ini` com o segredo
-   configurado como FDR_API_SECRET na Vercel. Nao distribua esse arquivo no
-   FastDL nem em pacotes publicos.
-8. Reinicie o mapa para executar o precache local de `fdr_models.ini`.
+8. Configure FDR_API_SECRET na Vercel com o mesmo valor definido em API_SECRET
+  no plugin. Esta versao nao le `fdr_api_secret.ini`.
+9. Reinicie o mapa para executar o precache local de `fdr_models.ini`.
 
 Comandos de jogador:
   say /loja       Abre a loja web dentro do MOTD.
@@ -304,9 +307,15 @@ Comandos de jogador:
 Comando administrativo (ADMIN_RCON):
   amx_darmoedas <nome | SteamID | ValveID> <quantia>
 
-As recompensas sao +10 FDR a cada 180 segundos para jogadores T/CT, +50 por
-kill e +100 por headshot. O plugin nao imprime URL nem resposta HTTP no console
-do servidor; use os logs AMXX `[FDR]` para diagnostico sem expor dados da API.
+Recompensas atuais: +10 FDR a cada 180 segundos para jogadores T/CT, +50 por
+kill normal, +100 por headshot, +60 por kill na faca, +45 por kill com HE,
++30 por defusar a C4 e +30 ao plantador quando a C4 explode.
+
+Para diagnostico, `[FDR REQ]` mostra a requisicao com `secret` mascarado,
+`[FDR RESP]` mostra o status HTTP e `[FDR RAW]` imprime a resposta completa
+quando o status nao e 200. Se aparecer 403 com `ERRO_AUTH`, confira se
+FDR_API_SECRET na Vercel corresponde a API_SECRET do plugin. Se a resposta for
+HTML ou indicar bloqueio, verifique Cloudflare/Worker e os logs da Vercel.
 
 5. LIMPAR DADOS DE TESTE
 -----------------------
