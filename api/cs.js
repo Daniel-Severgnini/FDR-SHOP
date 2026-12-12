@@ -83,6 +83,20 @@ export default async function handler(req, res) {
       return res.status(200).send(skins.map(s => s.modelo_caminho).filter(Boolean).join("\n"));
     }
 
+    if (acao === "top15") {
+      const r = await fetch(
+        `${SUPA_URL}/rest/v1/jogadores?select=nome,moedas&order=moedas.desc,authid.asc&limit=15`,
+        { headers }
+      );
+      const jogadores = await readJson(r, "ERRO_SUPA_TOP15");
+      const linhas = jogadores.map((jogador, index) => {
+        const nome = String(jogador.nome || "Player").replace(/[|\r\n]/g, " ").trim().slice(0, 24) || "Player";
+        const moedas = Math.max(0, parseInt(jogador.moedas, 10) || 0);
+        return `${index + 1}|${nome}|${moedas}`;
+      });
+      return res.status(200).send(linhas.join("\n") || "TOP15_VAZIO");
+    }
+
     if (acao === "sync") {
       if (!authid) {
         return res.status(400).send("ERRO_AUTHID_AUSENTE");
