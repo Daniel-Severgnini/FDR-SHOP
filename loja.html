@@ -4,112 +4,25 @@
 <meta charset="UTF-8">
 <title>Loja de Skins FDR</title>
 <style>
-  body {
-    background-color: #161b22;
-    color: #e6edf3;
-    font-family: Arial, Helvetica, sans-serif;
-    margin: 0;
-    padding: 15px;
-  }
-  .header {
-    background-color: #21262d;
-    border: 1px solid #30363d;
-    padding: 12px 18px;
-    border-radius: 6px;
-    overflow: hidden;
-    margin-bottom: 12px;
-  }
-  .titulo {
-    float: left;
-    font-size: 20px;
-    font-weight: bold;
-    color: #e3b341;
-    line-height: 36px;
-  }
-  .saldo-box {
-    float: right;
-    background-color: #161b22;
-    border: 1px solid #e3b341;
-    padding: 4px 12px;
-    border-radius: 4px;
-    font-size: 16px;
-    font-weight: bold;
-  }
-  .saldo-box img {
-    width: 45px;
-    height: 45px;
-    vertical-align: middle;
-    margin-left: 6px;
-  }
-  .filtros {
-    margin-bottom: 15px;
-    text-align: center;
-  }
-  .btn-filtro {
-    background-color: #21262d;
-    color: #c9d1d9;
-    border: 1px solid #30363d;
-    padding: 7px 12px;
-    margin: 2px;
-    cursor: pointer;
-    font-weight: bold;
-    border-radius: 4px;
-  }
-  .btn-filtro.ativo, .btn-filtro:hover {
-    background-color: #e3b341;
-    color: #0d1117;
-    border-color: #e3b341;
-  }
-  .grid {
-    width: 100%;
-    text-align: center;
-  }
-  .card {
-    display: inline-block;
-    width: 175px;
-    background-color: #21262d;
-    border: 1px solid #30363d;
-    border-radius: 6px;
-    padding: 10px;
-    margin: 6px;
-    vertical-align: top;
-  }
-  .card-titulo {
-    font-size: 13px;
-    font-weight: bold;
-    margin-bottom: 8px;
-    height: 30px;
-  }
-  .card img.skin-img {
-    width: 140px;
-    height: 90px;
-    background-color: #0d1117;
-    border-radius: 4px;
-    margin-bottom: 8px;
-  }
-  .preco {
-    background-color: #0d1117;
-    padding: 4px;
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: bold;
-    color: #e3b341;
-    margin-bottom: 8px;
-  }
-  .preco img {
-    width: 30px;
-    height: 30px;
-    vertical-align: middle;
-  }
-  .acao {
-    padding: 6px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: bold;
-  }
-  .comprar { background-color: #238636; color: #ffffff; }
-  .equipar { background-color: #1f6feb; color: #ffffff; }
-  .equipada { background-color: #30363d; color: #8b949e; }
+  body { background: #161b22; color: #e6edf3; font-family: Arial, sans-serif; margin: 0; padding: 15px; }
+  .header { background: #21262d; border: 1px solid #30363d; padding: 12px 18px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .titulo { float: left; font-size: 20px; font-weight: bold; color: #e3b341; line-height: 36px; }
+  .saldo-box { float: right; background: #161b22; border: 1px solid #e3b341; padding: 4px 12px; border-radius: 4px; font-size: 16px; font-weight: bold; }
+  .saldo-box img { width: 45px; height: 45px; vertical-align: middle; margin-left: 6px; }
+  .filtros { margin-bottom: 15px; text-align: center; }
+  .btn-filtro { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 7px 12px; margin: 2px; cursor: pointer; font-weight: bold; border-radius: 4px; }
+  .btn-filtro.ativo, .btn-filtro:hover { background: #e3b341; color: #0d1117; border-color: #e3b341; }
+  .grid { width: 100%; text-align: center; }
+  .card { display: inline-block; width: 175px; background: #21262d; border: 1px solid #30363d; border-radius: 6px; padding: 10px; margin: 6px; vertical-align: top; }
+  .card-titulo { font-size: 13px; font-weight: bold; margin-bottom: 8px; height: 30px; }
+  .card img.skin-img { width: 140px; height: 90px; background: #0d1117; border-radius: 4px; margin-bottom: 8px; object-fit: contain; }
+  .preco { background: #0d1117; padding: 4px; border-radius: 4px; font-size: 13px; font-weight: bold; color: #e3b341; margin-bottom: 8px; }
+  .preco img { width: 30px; height: 30px; vertical-align: middle; }
+  .btn-acao { width: 100%; border: none; padding: 7px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .comprar { background: #238636; color: #fff; }
+  .equipar { background: #1f6feb; color: #fff; }
+  .equipada { background: #30363d; color: #8b949e; cursor: default; }
+  #aviso { text-align: center; color: #e3b341; font-weight: bold; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -118,7 +31,7 @@
   <div class="titulo">LOJA DE SKINS FDR</div>
   <div class="saldo-box">
     SEU SALDO: <span id="saldo-txt">0</span> FDR
-    <img src="./images/fdr_coin.png" alt="FDR">
+    <img src="images/fdr_coin.png" alt="FDR">
   </div>
 </div>
 
@@ -129,23 +42,19 @@
   <button class="btn-filtro" onclick="filtrar('m4a1', this)">M4A1</button>
   <button class="btn-filtro" onclick="filtrar('awp', this)">AWP</button>
   <button class="btn-filtro" onclick="filtrar('deagle', this)">DEAGLE</button>
-  <button class="btn-filtro" onclick="filtrar('tr', this)">SKINS TR</button>
-  <button class="btn-filtro" onclick="filtrar('ct', this)">SKINS CT</button>
 </div>
 
-<div class="grid" id="lista-skins"></div>
+<div id="aviso"></div>
+<div class="grid" id="lista-skins">Carregando catalogo...</div>
 
 <script>
-// Mesma ordem exata cadastrada no plugin .sma f
-var SKINS = [
-  { id: 0, cmd: "ak_vulcan", nome: "AK-47 | Vulcan", cat: "ak47", preco: 500, img: "ak_vulcan.png" },
-  { id: 1, cmd: "m4_asiimov", nome: "M4A1 | Asiimov", cat: "m4a1", preco: 500, img: "m4_asiimov.png" },
-  { id: 2, cmd: "awp_dlore", nome: "AWP | Dragon Lore", cat: "awp", preco: 1000, img: "awp_dlore.png" },
-  { id: 3, cmd: "faca_fade", nome: "Karambit | Fade", cat: "faca", preco: 1500, img: "faca_fade.png" },
-  { id: 4, cmd: "deagle_blaze", nome: "Deagle | Blaze", cat: "deagle", preco: 400, img: "deagle_blaze.png" },
-  { id: 5, cmd: "tr_ghost", nome: "TR | Ghost", cat: "tr", preco: 800, img: "tr_ghost.png" },
-  { id: 6, cmd: "ct_swat", nome: "CT | SWAT Elite", cat: "ct", preco: 800, img: "ct_swat.png" }
-];
+var SUPABASE_URL = "https://mtrxakfgommfgkmkhsem.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_of0G-ISCks5rDffjUV1ASQ_RVXIXDZO";
+
+var authid = getParam("authid");
+var todasSkins = [];
+var meuInventario = {};
+var categoriaAtual = "todas";
 
 function getParam(nome) {
   var query = window.location.search.substring(1);
@@ -157,50 +66,100 @@ function getParam(nome) {
   return "";
 }
 
-var saldo = getParam("saldo") || "0";
-var inv = getParam("inv").split(",");
-var eq = getParam("eq").split(",");
+function reqSupabase(endpoint, method, body, callback) {
+  var xhr = new XMLHttpRequest();
+  xhr.open(method, SUPABASE_URL + endpoint, true);
+  xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      callback(xhr.status, xhr.responseText ? JSON.parse(xhr.responseText) : null);
+    }
+  };
+  xhr.send(body ? JSON.stringify(body) : null);
+}
 
-document.getElementById("saldo-txt").innerHTML = saldo;
+function carregarTudo() {
+  if (!authid) {
+    document.getElementById("aviso").innerHTML = "Digite /loja dentro do servidor CS 1.6 para comprar!";
+  } else {
+    reqSupabase("/rest/v1/jogadores?authid=eq." + encodeURIComponent(authid), "GET", null, function(st, res) {
+      if (res && res.length > 0) document.getElementById("saldo-txt").innerHTML = res[0].moedas;
+    });
+    reqSupabase("/rest/v1/inventario?authid=eq." + encodeURIComponent(authid), "GET", null, function(st, res) {
+      meuInventario = {};
+      if (res) {
+        for (var i = 0; i < res.length; i++) meuInventario[res[i].skin_id] = res[i].equipada;
+      }
+      renderizar();
+    });
+  }
 
-function renderizar(categoria) {
+  reqSupabase("/rest/v1/skins?select=*&order=id.asc", "GET", null, function(st, res) {
+    todasSkins = res || [];
+    renderizar();
+  });
+}
+
+function comprarSkin(skinId) {
+  document.getElementById("aviso").innerHTML = "Processando compra...";
+  reqSupabase("/rest/v1/rpc/comprar_skin", "POST", { p_authid: authid, p_skin_id: skinId }, function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Compra concluida! Digite /atualizar no chat ou troque de arma.";
+      carregarTudo();
+    } else {
+      document.getElementById("aviso").innerHTML = "Erro: " + (res ? res.erro : "Saldo insuficiente");
+    }
+  });
+}
+
+function equiparSkin(skinId) {
+  document.getElementById("aviso").innerHTML = "Equipando...";
+  reqSupabase("/rest/v1/rpc/equipar_skin", "POST", { p_authid: authid, p_skin_id: skinId }, function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Skin equipada! Digite /atualizar no chat para aplicar agora.";
+      carregarTudo();
+    }
+  });
+}
+
+function renderizar() {
   var html = "";
-  for (var i = 0; i < SKINS.length; i++) {
-    var s = SKINS[i];
-    if (categoria !== "todas" && s.cat !== categoria) continue;
+  for (var i = 0; i < todasSkins.length; i++) {
+    var s = todasSkins[i];
+    if (categoriaAtual !== "todas" && s.categoria !== categoriaAtual) continue;
 
-    var tem = (inv[s.id] === "1");
-    var equipada = (eq[s.id] === "1");
-    var badge = "";
+    var jaTem = meuInventario.hasOwnProperty(s.id);
+    var equipada = (meuInventario[s.id] === true);
+    var botao = "";
 
     if (equipada) {
-      badge = '<div class="acao equipada">EQUIPADA</div>';
-    } else if (tem) {
-      badge = '<div class="acao equipar">Digite: /skin ' + s.cmd + '</div>';
+      botao = '<button class="btn-acao equipada" disabled>EQUIPADA</button>';
+    } else if (jaTem) {
+      botao = '<button class="btn-acao equipar" onclick="equiparSkin(' + s.id + ')">EQUIPAR</button>';
     } else {
-      badge = '<div class="acao comprar">Digite: /skin ' + s.cmd + '</div>';
+      botao = '<button class="btn-acao comprar" onclick="comprarSkin(' + s.id + ')">COMPRAR</button>';
     }
 
     html += '<div class="card">' +
       '<div class="card-titulo">' + s.nome + '</div>' +
-      '<img class="skin-img" src="' + s.img + '">' +
-      '<div class="preco">' + s.preco + ' FDR <img src="./images/fdr_coin.png"></div>' +
-      badge +
+      '<img class="skin-img" src="' + s.imagem_url + '">' +
+      '<div class="preco">' + s.preco + ' FDR <img src="images/fdr_coin.png"></div>' +
+      botao +
     '</div>';
   }
-  document.getElementById("lista-skins").innerHTML = html;
+  document.getElementById("lista-skins").innerHTML = html || "Nenhuma skin nesta categoria.";
 }
 
 function filtrar(cat, btn) {
   var botoes = document.getElementsByClassName("btn-filtro");
-  for (var i = 0; i < botoes.length; i++) {
-    botoes[i].className = "btn-filtro";
-  }
+  for (var i = 0; i < botoes.length; i++) botoes[i].className = "btn-filtro";
   btn.className = "btn-filtro ativo";
-  renderizar(cat);
+  categoriaAtual = cat;
+  renderizar();
 }
 
-renderizar("todas");
+carregarTudo();
 </script>
 </body>
 </html>
