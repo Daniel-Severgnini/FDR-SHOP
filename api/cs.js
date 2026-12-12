@@ -69,21 +69,29 @@ export default async function handler(req, res) {
 
       if (jogadores.length === 0) {
         saldoAtual = Math.max(0, addMoedas);
-        await fetch(`${SUPA_URL}/rest/v1/jogadores`, {
+        const rPost = await fetch(`${SUPA_URL}/rest/v1/jogadores`, {
           method: "POST",
-          headers,
+          headers: { ...headers, "Prefer": "return=representation" },
           body: JSON.stringify({ authid, nome: nome || "Player", moedas: saldoAtual })
         });
+        if (!rPost.ok) {
+          const erroSupa = await rPost.text();
+          return res.status(500).send(`ERRO_SUPA_POST: ${erroSupa}`);
+        }
       } else {
         saldoAtual = Math.max(0, jogadores[0].moedas + addMoedas);
         const bodyUpdate = { moedas: saldoAtual, atualizado_em: new Date().toISOString() };
         if (nome) bodyUpdate.nome = nome;
 
-        await fetch(`${SUPA_URL}/rest/v1/jogadores?authid=eq.${encodeURIComponent(authid)}`, {
+        const rPatch = await fetch(`${SUPA_URL}/rest/v1/jogadores?authid=eq.${encodeURIComponent(authid)}`, {
           method: "PATCH",
           headers,
           body: JSON.stringify(bodyUpdate)
         });
+        if (!rPatch.ok) {
+          const erroSupa = await rPatch.text();
+          return res.status(500).send(`ERRO_SUPA_PATCH: ${erroSupa}`);
+        }
       }
 
       const rInv = await fetch(
