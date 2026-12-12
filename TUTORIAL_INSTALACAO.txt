@@ -303,7 +303,6 @@ Comandos de jogador:
   say /loja       Abre a loja web dentro do MOTD.
   say /atualizar  Sincroniza saldo/inventario e aplica a skin equipada.
   say /moedas     Mostra o saldo conhecido pelo plugin.
-  say /topcoin    Mostra o TOP 15 de jogadores por Rato Coins.
 
 Comando administrativo (ADMIN_RCON):
   amx_darmoedas <nome | SteamID | ValveID> <quantia>
@@ -332,7 +331,6 @@ Isso nao apaga skins do catalogo. Nao execute para outros AuthIDs.
 --------------
 - O HTML usa /api/cs?acao=loja_web, comprar_web, equipar_web e desequipar_web,
   a imagem images/rato_coin.png e filtros todas/faca/ak47/m4a1/awp/deagle.
-- O comando /topcoin consulta os 15 maiores saldos na tabela public.jogadores.
 - Os arquivos em cstrike/models/... precisam existir tambem no FastDL.
 - Mantenha a service_role key e FDR_API_SECRET exclusivamente em configuracoes
   privadas de servidor; nao os inclua em HTML, logs publicos ou repositorios.
