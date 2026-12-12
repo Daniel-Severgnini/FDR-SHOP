@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Loja de Skins FDR</title>
+<style>
+  body {
+    background-color: #161b22;
+    color: #e6edf3;
+    font-family: Arial, Helvetica, sans-serif;
+    margin: 0;
+    padding: 15px;
+  }
+  .header {
+    background-color: #21262d;
+    border: 1px solid #30363d;
+    padding: 12px 18px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .titulo {
+    float: left;
+    font-size: 20px;
+    font-weight: bold;
+    color: #e3b341;
+    line-height: 36px;
+  }
+  .saldo-box {
+    float: right;
+    background-color: #161b22;
+    border: 1px solid #e3b341;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: bold;
+  }
+  .saldo-box img {
+    width: 45px;
+    height: 45px;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  .filtros {
+    margin-bottom: 15px;
+    text-align: center;
+  }
+  .btn-filtro {
+    background-color: #21262d;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    padding: 7px 12px;
+    margin: 2px;
+    cursor: pointer;
+    font-weight: bold;
+    border-radius: 4px;
+  }
+  .btn-filtro.ativo, .btn-filtro:hover {
+    background-color: #e3b341;
+    color: #0d1117;
+    border-color: #e3b341;
+  }
+  .grid {
+    width: 100%;
+    text-align: center;
+  }
+  .card {
+    display: inline-block;
+    width: 175px;
+    background-color: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 10px;
+    margin: 6px;
+    vertical-align: top;
+  }
+  .card-titulo {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    height: 30px;
+  }
+  .card img.skin-img {
+    width: 140px;
+    height: 90px;
+    background-color: #0d1117;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .preco {
+    background-color: #0d1117;
+    padding: 4px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #e3b341;
+    margin-bottom: 8px;
+  }
+  .preco img {
+    width: 30px;
+    height: 30px;
+    vertical-align: middle;
+  }
+  .acao {
+    padding: 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .comprar { background-color: #238636; color: #ffffff; }
+  .equipar { background-color: #1f6feb; color: #ffffff; }
+  .equipada { background-color: #30363d; color: #8b949e; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="titulo">LOJA DE SKINS FDR</div>
+  <div class="saldo-box">
+    SEU SALDO: <span id="saldo-txt">0</span> FDR
+    <img src="./images/fdr_coin.png" alt="FDR">
+  </div>
+</div>
+
+<div class="filtros">
+  <button class="btn-filtro ativo" onclick="filtrar('todas', this)">TODAS</button>
+  <button class="btn-filtro" onclick="filtrar('faca', this)">FACAS</button>
+  <button class="btn-filtro" onclick="filtrar('ak47', this)">AK-47</button>
+  <button class="btn-filtro" onclick="filtrar('m4a1', this)">M4A1</button>
+  <button class="btn-filtro" onclick="filtrar('awp', this)">AWP</button>
+  <button class="btn-filtro" onclick="filtrar('deagle', this)">DEAGLE</button>
+  <button class="btn-filtro" onclick="filtrar('tr', this)">SKINS TR</button>
+  <button class="btn-filtro" onclick="filtrar('ct', this)">SKINS CT</button>
+</div>
+
+<div class="grid" id="lista-skins"></div>
+
+<script>
+// Mesma ordem exata cadastrada no plugin .sma f
+var SKINS = [
+  { id: 0, cmd: "ak_vulcan", nome: "AK-47 | Vulcan", cat: "ak47", preco: 500, img: "ak_vulcan.png" },
+  { id: 1, cmd: "m4_asiimov", nome: "M4A1 | Asiimov", cat: "m4a1", preco: 500, img: "m4_asiimov.png" },
+  { id: 2, cmd: "awp_dlore", nome: "AWP | Dragon Lore", cat: "awp", preco: 1000, img: "awp_dlore.png" },
+  { id: 3, cmd: "faca_fade", nome: "Karambit | Fade", cat: "faca", preco: 1500, img: "faca_fade.png" },
+  { id: 4, cmd: "deagle_blaze", nome: "Deagle | Blaze", cat: "deagle", preco: 400, img: "deagle_blaze.png" },
+  { id: 5, cmd: "tr_ghost", nome: "TR | Ghost", cat: "tr", preco: 800, img: "tr_ghost.png" },
+  { id: 6, cmd: "ct_swat", nome: "CT | SWAT Elite", cat: "ct", preco: 800, img: "ct_swat.png" }
+];
+
+function getParam(nome) {
+  var query = window.location.search.substring(1);
+  var vars = query.split("&");
+  for (var i = 0; i < vars.length; i++) {
+    var pair = vars[i].split("=");
+    if (pair[0] == nome) return decodeURIComponent(pair[1]);
+  }
+  return "";
+}
+
+var saldo = getParam("saldo") || "0";
+var inv = getParam("inv").split(",");
+var eq = getParam("eq").split(",");
+
+document.getElementById("saldo-txt").innerHTML = saldo;
+
+function renderizar(categoria) {
+  var html = "";
+  for (var i = 0; i < SKINS.length; i++) {
+    var s = SKINS[i];
+    if (categoria !== "todas" && s.cat !== categoria) continue;
+
+    var tem = (inv[s.id] === "1");
+    var equipada = (eq[s.id] === "1");
+    var badge = "";
+
+    if (equipada) {
+      badge = '<div class="acao equipada">EQUIPADA</div>';
+    } else if (tem) {
+      badge = '<div class="acao equipar">Digite: /skin ' + s.cmd + '</div>';
+    } else {
+      badge = '<div class="acao comprar">Digite: /skin ' + s.cmd + '</div>';
+    }
+
+    html += '<div class="card">' +
+      '<div class="card-titulo">' + s.nome + '</div>' +
+      '<img class="skin-img" src="' + s.img + '">' +
+      '<div class="preco">' + s.preco + ' FDR <img src="./images/fdr_coin.png"></div>' +
+      badge +
+    '</div>';
+  }
+  document.getElementById("lista-skins").innerHTML = html;
+}
+
+function filtrar(cat, btn) {
+  var botoes = document.getElementsByClassName("btn-filtro");
+  for (var i = 0; i < botoes.length; i++) {
+    botoes[i].className = "btn-filtro";
+  }
+  btn.className = "btn-filtro ativo";
+  renderizar(cat);
+}
+
+renderizar("todas");
+</script>
+</body>
+</html>
