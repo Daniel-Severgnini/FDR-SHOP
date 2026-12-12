@@ -89,7 +89,7 @@ function carregarTudo() {
   if (!authid) {
     document.getElementById("aviso").innerHTML = "Modo visualizacao (abra com /loja no CS 1.6 para comprar).";
   }
-  reqApi("acao=loja_web&authid=" + encodeURIComponent(authid), function(st, res) {
+  reqApi("acao=loja_web&authid=" + encodeURIComponent(authid) + "&_t=" + new Date().getTime(), function(st, res) {
     if (st < 200 || st >= 300 || !res) {
       document.getElementById("lista-skins").innerHTML = "Erro ao carregar catalogo. Tente novamente.";
       return;
@@ -109,7 +109,7 @@ function carregarTudo() {
 function comprarSkin(skinId) {
   if (!authid) return;
   document.getElementById("aviso").innerHTML = "Processando compra...";
-  reqApi("acao=comprar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId, function(st, res) {
+  reqApi("acao=comprar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId + "&_t=" + new Date().getTime(), function(st, res) {
     if (res && res.sucesso) {
       document.getElementById("aviso").innerHTML = "Compra concluida! Digite /atualizar no chat ou troque de arma.";
       carregarTudo();
@@ -122,7 +122,7 @@ function comprarSkin(skinId) {
 function equiparSkin(skinId) {
   if (!authid) return;
   document.getElementById("aviso").innerHTML = "Equipando...";
-  reqApi("acao=equipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId, function(st, res) {
+  reqApi("acao=equipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId + "&_t=" + new Date().getTime(), function(st, res) {
     if (res && res.sucesso) {
       document.getElementById("aviso").innerHTML = "Skin equipada! Digite /atualizar no chat para aplicar agora.";
       carregarTudo();
@@ -133,7 +133,7 @@ function equiparSkin(skinId) {
 function desequiparSkin(skinId) {
   if (!authid) return;
   document.getElementById("aviso").innerHTML = "Desequipando...";
-  reqApi("acao=desequipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId, function(st, res) {
+  reqApi("acao=desequipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId + "&_t=" + new Date().getTime(), function(st, res) {
     if (res && res.sucesso) {
       document.getElementById("aviso").innerHTML = "Skin desequipada! Digite /atualizar no chat ou troque de arma.";
       carregarTudo();

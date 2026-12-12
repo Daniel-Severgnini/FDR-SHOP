@@ -1,4 +1,5 @@
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   const { acao, authid, nome, valor, skin_id, secret } = req.query;
 
   const SUPA_URL = process.env.STORAGE_SUPABASE_URL;
