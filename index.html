@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>Loja de Skins FDR</title>
+<style>
+  body { background: #161b22 url("images/fdr-loja-background.png") center center / cover fixed no-repeat; color: #e6edf3; font-family: Arial, sans-serif; margin: 0; padding: 15px; }
+  .header { background: #21262d; border: 1px solid #30363d; padding: 12px 18px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .titulo { float: left; font-size: 20px; font-weight: bold; color: #e3b341; line-height: 36px; }
+  .saldo-box { float: right; background: #161b22; border: 1px solid #e3b341; padding: 4px 12px; border-radius: 4px; font-size: 16px; font-weight: bold; }
+  .saldo-box img { width: 45px; height: 45px; vertical-align: middle; margin-left: 6px; }
+  .filtros { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2px; margin-bottom: 15px; white-space: nowrap; }
+  .btn-filtro { flex: 0 1 auto; min-width: 0; background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 4px; margin: 0; cursor: pointer; font-size: 9px; font-weight: bold; border-radius: 4px; white-space: nowrap; }
+  .btn-filtro.ativo, .btn-filtro:hover { background: #e3b341; color: #0d1117; border-color: #e3b341; }
+  #filtro-arma { flex: 0 0 112px; max-width: 24%; box-sizing: border-box; background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 4px; padding: 6px 3px; font-size: 10px; }
+  .grid { width: 100%; text-align: center; }
+  .card { display: inline-block; width: 175px; background: #21262d; border: 1px solid #30363d; border-radius: 6px; padding: 10px; margin: 6px; vertical-align: top; }
+  .card-titulo { font-size: 13px; font-weight: bold; margin-bottom: 8px; height: 30px; }
+  .card img.skin-img { width: 140px; height: 90px; background: #0d1117; border-radius: 4px; margin-bottom: 8px; object-fit: contain; }
+  .preco { background: #0d1117; padding: 4px; border-radius: 4px; font-size: 13px; font-weight: bold; color: #e3b341; margin-bottom: 8px; }
+  .preco img { width: 30px; height: 30px; vertical-align: middle; }
+  .btn-acao { width: 100%; border: none; padding: 7px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .comprar { background: #238636; color: #fff; }
+  .equipar { background: #1f6feb; color: #fff; }
+  .equipada { background: #30363d; color: #8b949e; cursor: default; }
+  .desequipar { background: #da3633; color: #ffffff; cursor: pointer; }
+  #aviso { text-align: center; color: #e3b341; font-weight: bold; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="titulo">LOJA DE SKINS FDR</div>
+  <div class="saldo-box">
+    SEU SALDO: <span id="saldo-txt">0</span> RATO COIN
+    <img src="images/rato_coin.png" alt="RATO COIN">
+  </div>
+</div>
+
+<div class="filtros">
+  <button class="btn-filtro ativo" onclick="filtrar('todas', this)">TODAS</button>
+  <button class="btn-filtro" onclick="filtrar('faca', this)">FACAS</button>
+  <button class="btn-filtro" onclick="filtrar('pistolas', this)">PISTOLAS</button>
+  <button class="btn-filtro" onclick="filtrar('escopetas', this)">ESCOPETAS</button>
+  <button class="btn-filtro" onclick="filtrar('rifles', this)">RIFLES / SNIPERS</button>
+  <button class="btn-filtro" onclick="filtrar('extras', this)">PESADA &amp; GRANADAS</button>
+  <select id="filtro-arma" onchange="filtrarArma(this.value)">
+    <option value="todas">Todas as armas</option>
+    <option value="faca">Faca</option>
+    <option value="glock">Glock</option>
+    <option value="usp">USP</option>
+    <option value="deagle">Deagle</option>
+    <option value="elite">Elite</option>
+    <option value="m3">M3</option>
+    <option value="xm">XM1014</option>
+    <option value="galil">Galil</option>
+    <option value="famas">FAMAS</option>
+    <option value="ak47">AK-47</option>
+    <option value="m4a1">M4A1</option>
+    <option value="scout">Scout</option>
+    <option value="awp">AWP</option>
+    <option value="m249">M249</option>
+    <option value="he">HE Grenade</option>
+    <option value="flash">Flashbang</option>
+    <option value="smoke">Smoke</option>
+  </select>
+</div>
+
+<div id="aviso"></div>
+<div class="grid" id="lista-skins">Carregando catalogo...</div>
+
+<script>
+var authid = getParam("authid");
+var todasSkins = [];
+var meuInventario = {};
+var categoriaAtual = "todas";
+var armaAtual = "todas";
+var gruposPorCategoria = {
+  glock: "pistolas",
+  usp: "pistolas",
+  deagle: "pistolas",
+  elite: "pistolas",
+  m3: "escopetas",
+  xm: "escopetas",
+  galil: "rifles",
+  famas: "rifles",
+  ak47: "rifles",
+  m4a1: "rifles",
+  scout: "rifles",
+  awp: "rifles",
+  m249: "extras",
+  he: "extras",
+  flash: "extras",
+  smoke: "extras"
+};
+
+function obterGrupoCategoria(categoria) {
+  if (categoria === "faca") return "faca";
+  return gruposPorCategoria[categoria] || "";
+}
+
+function getParam(nome) {
+  var query = window.location.search.substring(1);
+  var vars = query.split("&");
+  for (var i = 0; i < vars.length; i++) {
+    var pair = vars[i].split("=");
+    if (pair[0] == nome) return decodeURIComponent(pair[1]);
+  }
+  return "";
+}
+
+function reqApi(query, callback) {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "/api/cs?" + query, true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      var resposta = null;
+      try {
+        resposta = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch (e) {
+        callback(xhr.status, null);
+        return;
+      }
+      callback(xhr.status, resposta);
+    }
+  };
+  xhr.onerror = function() {
+    callback(0, null);
+  };
+  xhr.send();
+}
+
+function carregarTudo() {
+  if (!authid) {
+    document.getElementById("aviso").innerHTML = "Modo visualizacao (abra com /loja no CS 1.6 para comprar).";
+  }
+  reqApi("acao=loja_web&authid=" + encodeURIComponent(authid) + "&_t=" + new Date().getTime(), function(st, res) {
+    if (st < 200 || st >= 300 || !res) {
+      document.getElementById("lista-skins").innerHTML = "Erro ao carregar catalogo. Tente novamente.";
+      return;
+    }
+    document.getElementById("saldo-txt").innerHTML = res.saldo || 0;
+    todasSkins = res.skins || [];
+    meuInventario = {};
+    if (res.inventario) {
+      for (var i = 0; i < res.inventario.length; i++) {
+        meuInventario[res.inventario[i].skin_id] = res.inventario[i].equipada;
+      }
+    }
+    renderizar();
+  });
+}
+
+function comprarSkin(skinId) {
+  if (!authid) return;
+  document.getElementById("aviso").innerHTML = "Processando compra...";
+  reqApi("acao=comprar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId + "&_t=" + new Date().getTime(), function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Compra concluida! Digite /atualizar no chat ou troque de arma.";
+      carregarTudo();
+    } else {
+      document.getElementById("aviso").innerHTML = "Erro: " + (res ? res.erro : "Saldo insuficiente");
+    }
+  });
+}
+
+function equiparSkin(skinId) {
+  if (!authid) return;
+  document.getElementById("aviso").innerHTML = "Equipando...";
+  reqApi("acao=equipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId + "&_t=" + new Date().getTime(), function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Skin equipada! Digite /atualizar no chat para aplicar agora.";
+      carregarTudo();
+    }
+  });
+}
+
+function desequiparSkin(skinId) {
+  if (!authid) return;
+  document.getElementById("aviso").innerHTML = "Desequipando...";
+  reqApi("acao=desequipar_web&authid=" + encodeURIComponent(authid) + "&skin_id=" + skinId + "&_t=" + new Date().getTime(), function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Skin desequipada! Digite /atualizar no chat ou troque de arma.";
+      carregarTudo();
+    } else {
+      document.getElementById("aviso").innerHTML = "Erro ao desequipar: " + (res && res.erro ? res.erro : "tente novamente");
+    }
+  });
+}
+
+function renderizar() {
+  var html = "";
+  for (var i = 0; i < todasSkins.length; i++) {
+    var s = todasSkins[i];
+    var grupo = obterGrupoCategoria(s.categoria);
+    if (!grupo) continue;
+    if (categoriaAtual !== "todas" && grupo !== categoriaAtual) continue;
+    if (armaAtual !== "todas" && s.categoria !== armaAtual) continue;
+
+    var jaTem = meuInventario.hasOwnProperty(s.id);
+    var equipada = (meuInventario[s.id] === true);
+    var botao = "";
+
+    if (equipada) {
+      botao = '<button class="btn-acao desequipar" onclick="desequiparSkin(' + s.id + ')">DESEQUIPAR</button>';
+    } else if (jaTem) {
+      botao = '<button class="btn-acao equipar" onclick="equiparSkin(' + s.id + ')">EQUIPAR</button>';
+    } else {
+      botao = '<button class="btn-acao comprar" onclick="comprarSkin(' + s.id + ')">COMPRAR</button>';
+    }
+
+    html += '<div class="card">' +
+      '<div class="card-titulo">' + s.nome + '</div>' +
+      '<img class="skin-img" src="' + s.imagem_url + '">' +
+      '<div class="preco">' + s.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' +
+      botao +
+    '</div>';
+  }
+  document.getElementById("lista-skins").innerHTML = html || "Nenhuma skin nesta categoria.";
+}
+
+function filtrar(cat, btn) {
+  var botoes = document.getElementsByClassName("btn-filtro");
+  for (var i = 0; i < botoes.length; i++) botoes[i].className = "btn-filtro";
+  btn.className = "btn-filtro ativo";
+  categoriaAtual = cat;
+  armaAtual = "todas";
+  document.getElementById("filtro-arma").value = "todas";
+  renderizar();
+}
+
+function filtrarArma(categoria) {
+  var grupo = categoria === "todas" ? "todas" : obterGrupoCategoria(categoria);
+  if (categoria !== "todas" && !grupo) {
+    document.getElementById("filtro-arma").value = "todas";
+    return;
+  }
+  var botoes = document.getElementsByClassName("btn-filtro");
+  var botoesCategorias = ["todas", "faca", "pistolas", "escopetas", "rifles", "extras"];
+  for (var i = 0; i < botoes.length; i++) {
+    botoes[i].className = botoesCategorias[i] === grupo ? "btn-filtro ativo" : "btn-filtro";
+  }
+  categoriaAtual = grupo;
+  armaAtual = categoria;
+  renderizar();
+}
+
+carregarTudo();
+</script>
+</body>
+</html>

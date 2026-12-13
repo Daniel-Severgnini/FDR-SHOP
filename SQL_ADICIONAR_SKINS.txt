@@ -51,8 +51,11 @@ Passo a passo para cada skin:
    linhas do INSERT e execute no SQL Editor do Supabase.
 4. Troque de mapa no CS 1.6 para precachear os modelos configurados.
 
-Os INSERTs a seguir sao exemplos comentados para todas as categorias aceitas.
-Revise codigos, precos, URLs, nomes de arquivos e caminhos antes de executar.
+Os INSERTs a seguir sao exemplos comentados para as 17 categorias aceitas:
+`faca`, `glock`, `usp`, `deagle`, `elite`, `m3`, `xm`, `galil`, `famas`,
+`ak47`, `m4a1`, `scout`, `awp`, `m249`, `he`, `flash` e `smoke`.
+Substitua o dominio, nomes, precos e arquivos pelos valores reais antes de
+executar. Cada linha e um exemplo pronto para copiar e ajustar.
 
 -- INSERT INTO public.skins
 --   (codigo, nome, categoria, preco, imagem_url, modelo_caminho)
@@ -60,6 +63,30 @@ Revise codigos, precos, URLs, nomes de arquivos e caminhos antes de executar.
 --   ('faca_exemplo', 'Faca Exemplo', 'faca', 500,
 --    'https://SEU-DOMINIO.vercel.app/images/faca_exemplo.png',
 --    'models/fdr_loja/armas/v_faca_exemplo.mdl'),
+--   ('glock_exemplo', 'Glock Exemplo', 'glock', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/glock_exemplo.png',
+--    'models/fdr_loja/armas/v_glock_exemplo.mdl'),
+--   ('usp_exemplo', 'USP Exemplo', 'usp', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/usp_exemplo.png',
+--    'models/fdr_loja/armas/v_usp_exemplo.mdl'),
+--   ('deagle_exemplo', 'Deagle Exemplo', 'deagle', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/deagle_exemplo.png',
+--    'models/fdr_loja/armas/v_deagle_exemplo.mdl'),
+--   ('elite_exemplo', 'Dual Elite Exemplo', 'elite', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/elite_exemplo.png',
+--    'models/fdr_loja/armas/v_elite_exemplo.mdl'),
+--   ('m3_exemplo', 'M3 Exemplo', 'm3', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/m3_exemplo.png',
+--    'models/fdr_loja/armas/v_m3_exemplo.mdl'),
+--   ('xm_exemplo', 'XM1014 Exemplo', 'xm', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/xm_exemplo.png',
+--    'models/fdr_loja/armas/v_xm_exemplo.mdl'),
+--   ('galil_exemplo', 'Galil Exemplo', 'galil', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/galil_exemplo.png',
+--    'models/fdr_loja/armas/v_galil_exemplo.mdl'),
+--   ('famas_exemplo', 'FAMAS Exemplo', 'famas', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/famas_exemplo.png',
+--    'models/fdr_loja/armas/v_famas_exemplo.mdl'),
 --   ('ak47_exemplo', 'AK-47 Exemplo', 'ak47', 500,
 --    'https://SEU-DOMINIO.vercel.app/images/ak47_exemplo.png',
 --    'models/fdr_loja/armas/v_ak47_exemplo.mdl'),
@@ -69,14 +96,28 @@ Revise codigos, precos, URLs, nomes de arquivos e caminhos antes de executar.
 --   ('awp_exemplo', 'AWP Exemplo', 'awp', 500,
 --    'https://SEU-DOMINIO.vercel.app/images/awp_exemplo.png',
 --    'models/fdr_loja/armas/v_awp_exemplo.mdl'),
---   ('deagle_exemplo', 'Deagle Exemplo', 'deagle', 500,
---    'https://SEU-DOMINIO.vercel.app/images/deagle_exemplo.png',
---    'models/fdr_loja/armas/v_deagle_exemplo.mdl');
+--   ('scout_exemplo', 'Scout Exemplo', 'scout', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/scout_exemplo.png',
+--    'models/fdr_loja/armas/v_scout_exemplo.mdl'),
+--   ('m249_exemplo', 'M249 Exemplo', 'm249', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/m249_exemplo.png',
+--    'models/fdr_loja/armas/v_m249_exemplo.mdl'),
+--   ('he_exemplo', 'HE Grenade Exemplo', 'he', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/he_exemplo.png',
+--    'models/fdr_loja/armas/v_he_exemplo.mdl'),
+--   ('flash_exemplo', 'Flashbang Exemplo', 'flash', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/flash_exemplo.png',
+--    'models/fdr_loja/armas/v_flash_exemplo.mdl'),
+--   ('smoke_exemplo', 'Smoke Exemplo', 'smoke', 500,
+--    'https://SEU-DOMINIO.vercel.app/images/smoke_exemplo.png',
+--    'models/fdr_loja/armas/v_smoke_exemplo.mdl');
 
 Observacoes:
 - `imagem_url` deve ser a URL publica HTTPS da imagem ja enviada para Vercel.
 - `modelo_caminho` e relativo a `cstrike/` e deve ser igual no servidor,
   em `fdr_models.ini` e no FastDL.
-- As categorias aceitas sao `faca`, `ak47`, `m4a1`, `awp` e `deagle`.
+- As categorias aceitas sao exclusivamente `faca`, `glock`, `usp`, `deagle`,
+  `elite`, `m3`, `xm`, `galil`, `famas`, `ak47`, `m4a1`, `scout`, `awp`,
+  `m249`, `he`, `flash` e `smoke`.
 - Nao cadastre o mesmo `codigo` mais de uma vez. `codigo` e identificador
   administrativo; a loja usa o ID numerico gerado no banco.
