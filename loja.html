@@ -37,6 +37,10 @@
   .preco img { width: 30px; height: 30px; vertical-align: middle; }
   .btn-acao { width: 100%; border: none; padding: 7px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
   .comprar { background: #238636; color: #fff; }
+  .badge-limitada, .badge-esgotada { display: block; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 3px; margin-bottom: 5px; }
+  .badge-limitada { background: #d29922; color: #0d1117; }
+  .badge-esgotada { background: #6e7681; color: #ffffff; }
+  .btn-acao.esgotada { background: #6e7681; color: #ffffff; cursor: not-allowed; }
   .equipar { background: #1f6feb; color: #fff; }
   .equipada { background: #30363d; color: #8b949e; cursor: default; }
   .desequipar { background: #da3633; color: #ffffff; cursor: pointer; }
@@ -230,17 +234,28 @@ function renderizar() {
     var jaTem = meuInventario.hasOwnProperty(s.id);
     var equipada = (meuInventario[s.id] === true);
     var botao = "";
+    var badge = "";
+    var estoqueLimitado = s.estoque !== null && s.estoque !== undefined;
+
+    if (estoqueLimitado && s.estoque > 0) {
+      badge = '<div class="badge-limitada">LIMITADA: ' + s.estoque + ' RESTANTES</div>';
+    } else if (estoqueLimitado && s.estoque <= 0) {
+      badge = '<div class="badge-esgotada">ESGOTADA</div>';
+    }
 
     if (equipada) {
       botao = '<button class="btn-acao desequipar" onclick="desequiparSkin(' + s.id + ')">DESEQUIPAR</button>';
     } else if (jaTem) {
       botao = '<button class="btn-acao equipar" onclick="equiparSkin(' + s.id + ')">EQUIPAR</button>';
+    } else if (estoqueLimitado && s.estoque <= 0) {
+      botao = '<button class="btn-acao esgotada" disabled>ESGOTADA</button>';
     } else {
       botao = '<button class="btn-acao comprar" onclick="comprarSkin(' + s.id + ')">COMPRAR</button>';
     }
 
     html += '<div class="card">' +
       '<div class="card-titulo">' + s.nome + '</div>' +
+      badge +
       '<img class="skin-img" src="' + s.imagem_url + '">' +
       '<div class="preco">' + s.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' +
       botao +

@@ -1,0 +1,37 @@
+PADRAO DE ESTOQUE PARA SKINS FDR
+================================
+
+A tabela public.skins aceita a coluna `estoque` para informar no catalogo se
+uma skin e ilimitada ou uma edicao limitada. A API da loja retorna as colunas
+da tabela, incluindo `estoque`.
+
+ADICIONAR A COLUNA
+------------------
+Execute uma vez no Supabase > SQL Editor:
+
+alter table public.skins
+  add column if not exists estoque integer;
+
+COMO DEFINIR O ESTOQUE
+----------------------
+- `NULL`: skin normal, sem limite de unidades. Nenhum selo de estoque aparece.
+- Um inteiro maior que zero, por exemplo `5`: edicao limitada. O card mostra
+  quantas unidades restam.
+- `0` ou menos: o card mostra ESGOTADA e bloqueia o botao COMPRAR para quem
+  ainda nao possui a skin. Quem ja possui continua podendo equipar ou
+  desequipar.
+
+Exemplos, substituindo o ID pelo ID real da skin:
+
+-- Skin normal ilimitada
+update public.skins set estoque = null where id = 123;
+
+-- Edicao limitada a cinco unidades
+update public.skins set estoque = 5 where id = 123;
+
+NOTA SOBRE A VENDA
+------------------
+O campo e exibido pelo catalogo; a interface nao reduz o estoque. Para fazer
+o limite valer tambem contra compras simultaneas ou chamadas diretas a API,
+a RPC public.comprar_skin deve validar o estoque e decrementa-lo dentro da
+mesma transacao que registra a compra.
