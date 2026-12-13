@@ -4,21 +4,22 @@ TUTORIAL DE INSTALACAO - FDR LOJA DE SKINS CS 1.6
 ESTRUTURA DO PACOTE
 -------------------
 Site_Vercel/                 Frontend, API serverless e imagens.
-Servidor_CS16/               Plugin compilado, fonte, configuracao e modelos AMX Mod X.
+Servidor_CS16/               Plugin compilado, fonte/include, configuracao e modelos AMX Mod X.
+PADRAO_SKINS_FDR.txt         RPCs de PIX/trade e padrao de estoque das skins.
 SQL_ADICIONAR_SKINS.txt      RPC de desequipar e exemplos de cadastro de skins.
 TUTORIAL_INSTALACAO.txt      Este guia.
 
 IMPORTANTE SOBRE SEGREDOS
 -------------------------
-Nesta versao, API_SECRET esta definido diretamente em
-Servidor_CS16/addons/amxmodx/scripting/fdr_loja_armas.sma e tambem fica dentro
-do .amxx compilado. Configure FDR_API_SECRET na Vercel com exatamente o mesmo
-valor. Sem essa variavel, ou se os valores divergirem, as rotas do servidor
-retornam 403 ERRO_AUTH antes de consultar o Supabase.
+O segredo `FDR_SEGREDO_2026` esta definido em API_SECRET no SMA e nas rotas
+protegidas de api/cs.js. As rotas /pix, /trade, /inv_trade, /sync e
+/lista_modelos validam esse valor; nao e necessario configurar FDR_API_SECRET.
+O segredo tambem fica dentro do .amxx e e enviado na query HTTP pela porta 80.
+Nao distribua esse pacote publicamente como segredo real; use HTTPS e um segredo
+gerenciado fora do codigo antes de operar em producao.
 
-Nao publique nem distribua o .sma ou o .amxx se API_SECRET for um segredo real.
-O plugin envia esse valor na query HTTP pela porta 80; migre para segredo local
-fora do codigo e transporte HTTPS antes de usar em producao.
+O arquivo fdr_pix_trade.inc deve permanecer na mesma pasta de scripting do SMA
+para compilar o plugin. O ZIP inclui esse arquivo e o .amxx ja compilado.
 
 1. CONFIGURAR O SUPABASE
 ------------------------

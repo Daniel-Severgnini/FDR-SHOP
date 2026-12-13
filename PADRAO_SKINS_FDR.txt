@@ -35,3 +35,345 @@ O campo e exibido pelo catalogo; a interface nao reduz o estoque. Para fazer
 o limite valer tambem contra compras simultaneas ou chamadas diretas a API,
 a RPC public.comprar_skin deve validar o estoque e decrementa-lo dentro da
 mesma transacao que registra a compra.
+
+PIX E TRADE NO SERVIDOR CS 1.6
+==============================
+
+Os comandos `/pix` e `/trade` funcionam dentro do jogo para jogadores humanos
+online. O PIX transfere Rato Coins para outro jogador. O trade permite cada
+lado ofertar moedas e ate cinco skins nao equipadas; os dois jogadores precisam
+confirmar a mesma oferta. O plugin consulta estas RPCs usando o segredo
+`FDR_SEGREDO_2026`; mantenha esse valor sincronizado com `API_SECRET` no SMA.
+
+Execute as funcoes abaixo no Supabase > SQL Editor. Elas validam os saldos e a
+propriedade das skins e aplicam cada operacao em uma unica transacao.
+
+RPC DE TRANSFERENCIA PIX
+------------------------
+create or replace function public.transferir_moedas(
+  p_origem text,
+  p_destino text,
+  p_valor integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_saldo_origem integer;
+  v_saldo_destino integer;
+begin
+  if p_origem is null or p_destino is null
+     or length(trim(p_origem)) = 0 or length(trim(p_destino)) = 0
+     or p_origem = p_destino or p_valor is null or p_valor <= 0 then
+    return jsonb_build_object('sucesso', false, 'erro', 'Dados invalidos');
+  end if;
+
+  perform 1
+    from public.jogadores
+    where authid in (p_origem, p_destino)
+    order by authid
+    for update;
+
+  select moedas into v_saldo_origem
+    from public.jogadores where authid = p_origem;
+  if not found then
+    return jsonb_build_object('sucesso', false, 'erro', 'Remetente nao encontrado');
+  end if;
+  select moedas into v_saldo_destino
+    from public.jogadores where authid = p_destino;
+  if not found then
+    return jsonb_build_object('sucesso', false, 'erro', 'Destinatario nao encontrado');
+  end if;
+  if v_saldo_origem < p_valor then
+    return jsonb_build_object('sucesso', false, 'erro', 'Saldo insuficiente');
+  end if;
+  if v_saldo_destino::bigint + p_valor > 2147483647 then
+    return jsonb_build_object('sucesso', false, 'erro', 'Saldo final excede o limite suportado');
+  end if;
+
+  update public.jogadores
+    set moedas = moedas - p_valor, atualizado_em = now()
+    where authid = p_origem;
+  update public.jogadores
+    set moedas = moedas + p_valor, atualizado_em = now()
+    where authid = p_destino;
+
+  return jsonb_build_object('sucesso', true, 'saldo', v_saldo_origem - p_valor, 'erro', null);
+end;
+$$;
+
+revoke all on function public.transferir_moedas(text, text, integer)
+  from public, anon, authenticated;
+grant execute on function public.transferir_moedas(text, text, integer)
+  to service_role;
+
+RPC DE TROCA
+------------
+create or replace function public.executar_trade(
+  p_auth_a text,
+  p_auth_b text,
+  p_moedas_a integer,
+  p_moedas_b integer,
+  p_skins_a bigint[],
+  p_skins_b bigint[]
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_saldo_a integer;
+  v_saldo_b integer;
+  v_novo_a bigint;
+  v_novo_b bigint;
+  v_skins_a bigint[] := coalesce(p_skins_a, '{}'::bigint[]);
+  v_skins_b bigint[] := coalesce(p_skins_b, '{}'::bigint[]);
+  v_count_a integer;
+  v_count_b integer;
+begin
+  if p_auth_a is null or p_auth_b is null
+     or length(trim(p_auth_a)) = 0 or length(trim(p_auth_b)) = 0
+     or p_auth_a = p_auth_b
+     or p_moedas_a is null or p_moedas_a < 0
+     or p_moedas_b is null or p_moedas_b < 0 then
+    return jsonb_build_object('sucesso', false, 'erro', 'Dados invalidos');
+  end if;
+  if cardinality(v_skins_a) > 5 or cardinality(v_skins_b) > 5 then
+    return jsonb_build_object('sucesso', false, 'erro', 'Limite de cinco skins por jogador');
+  end if;
+  if (select count(distinct skin_id) from unnest(v_skins_a) as items(skin_id)) <> cardinality(v_skins_a)
+     or (select count(distinct skin_id) from unnest(v_skins_b) as items(skin_id)) <> cardinality(v_skins_b)
+     or v_skins_a && v_skins_b then
+    return jsonb_build_object('sucesso', false, 'erro', 'Lista de skins invalida');
+  end if;
+  if p_moedas_a = 0 and p_moedas_b = 0
+     and cardinality(v_skins_a) = 0 and cardinality(v_skins_b) = 0 then
+    return jsonb_build_object('sucesso', false, 'erro', 'Troca sem ofertas');
+  end if;
+
+  perform 1
+    from public.jogadores
+    where authid in (p_auth_a, p_auth_b)
+    order by authid
+    for update;
+  select moedas into v_saldo_a from public.jogadores where authid = p_auth_a;
+  if not found then
+    return jsonb_build_object('sucesso', false, 'erro', 'Jogador A nao encontrado');
+  end if;
+  select moedas into v_saldo_b from public.jogadores where authid = p_auth_b;
+  if not found then
+    return jsonb_build_object('sucesso', false, 'erro', 'Jogador B nao encontrado');
+  end if;
+  if v_saldo_a < p_moedas_a or v_saldo_b < p_moedas_b then
+    return jsonb_build_object('sucesso', false, 'erro', 'Saldo insuficiente para a oferta');
+  end if;
+
+  perform 1
+    from public.inventario
+    where (authid = p_auth_a and skin_id = any(v_skins_a))
+       or (authid = p_auth_b and skin_id = any(v_skins_b))
+       or (authid = p_auth_a and skin_id = any(v_skins_b))
+       or (authid = p_auth_b and skin_id = any(v_skins_a))
+    order by id
+    for update;
+
+  select count(*) into v_count_a
+    from public.inventario
+    where authid = p_auth_a and skin_id = any(v_skins_a) and equipada = false;
+  select count(*) into v_count_b
+    from public.inventario
+    where authid = p_auth_b and skin_id = any(v_skins_b) and equipada = false;
+  if v_count_a <> cardinality(v_skins_a) or v_count_b <> cardinality(v_skins_b) then
+    return jsonb_build_object('sucesso', false, 'erro', 'Skin ausente, equipada ou indisponivel');
+  end if;
+  if exists (
+    select 1 from public.inventario
+    where authid = p_auth_b and skin_id = any(v_skins_a)
+  ) or exists (
+    select 1 from public.inventario
+    where authid = p_auth_a and skin_id = any(v_skins_b)
+  ) then
+    return jsonb_build_object('sucesso', false, 'erro', 'Destinatario ja possui uma skin ofertada');
+  end if;
+
+  v_novo_a := v_saldo_a - p_moedas_a + p_moedas_b;
+  v_novo_b := v_saldo_b - p_moedas_b + p_moedas_a;
+  if v_novo_a > 2147483647 or v_novo_b > 2147483647 then
+    return jsonb_build_object('sucesso', false, 'erro', 'Saldo final excede o limite suportado');
+  end if;
+
+  update public.inventario set authid = p_auth_b
+    where authid = p_auth_a and skin_id = any(v_skins_a);
+  update public.inventario set authid = p_auth_a
+    where authid = p_auth_b and skin_id = any(v_skins_b);
+  update public.jogadores
+    set moedas = case when authid = p_auth_a then v_novo_a::integer else v_novo_b::integer end,
+        atualizado_em = now()
+    where authid in (p_auth_a, p_auth_b);
+
+  return jsonb_build_object('sucesso', true, 'erro', null);
+end;
+$$;
+
+revoke all on function public.executar_trade(text, text, integer, integer, bigint[], bigint[])
+  from public, anon, authenticated;
+grant execute on function public.executar_trade(text, text, integer, integer, bigint[], bigint[])
+  to service_role;
+
+NOTAS DE OPERACAO
+-----------------
+- A Vercel precisa enviar o segredo `FDR_SEGREDO_2026` nas chamadas protegidas;
+  a chave `service_role` permanece somente em variavel de ambiente do servidor.
+- Os jogadores precisam ter registros em `public.jogadores`; o plugin os cria
+  durante a sincronizacao normal de saldo.
+- O banco confirma propriedade, saldo e skins nao equipadas atomicamente. Se
+  alguem desconectar depois que a requisicao final ja chegou ao banco, essa
+  operacao pode terminar mesmo que o plugin ja tenha cancelado o menu local.
+
+  DESTAQUES E PACOTES DE SKINS
+  ============================
+
+  DESTAQUE DE UMA SKIN
+  --------------------
+  Adicione a coluna uma vez:
+
+  alter table public.skins
+    add column if not exists destaque boolean not null default false;
+
+  Marque ou remova o destaque pelo ID da skin:
+
+  update public.skins set destaque = true where id = 123;
+  update public.skins set destaque = false where id = 123;
+
+  PACOTES E ITENS
+  ---------------
+  O catalogo le pacotes ativos e seus itens por meio das tabelas
+  `public.pacotes` e `public.pacote_itens`. Crie as tabelas uma vez:
+
+  create table if not exists public.pacotes (
+    id bigint generated by default as identity primary key,
+    nome text not null,
+    preco integer not null check (preco >= 0),
+    imagem_url text not null,
+    ativo boolean not null default true,
+    destaque boolean not null default false,
+    criado_em timestamptz not null default now()
+  );
+
+  create table if not exists public.pacote_itens (
+    pacote_id bigint not null references public.pacotes(id) on delete cascade,
+    skin_id bigint not null references public.skins(id) on delete restrict,
+    constraint pacote_itens_pkey primary key (pacote_id, skin_id)
+  );
+
+  alter table public.pacotes enable row level security;
+  alter table public.pacote_itens enable row level security;
+  grant all on public.pacotes, public.pacote_itens to service_role;
+  grant usage, select on all sequences in schema public to service_role;
+
+  Cadastre o pacote e copie o ID retornado. `destaque` controla sua aparicao na
+  secao DESTAQUES DA LOJA; o preco e cobrado uma vez mesmo quando o jogador ja
+  possui parte das skins. A compra adiciona somente as skins que faltam.
+
+  insert into public.pacotes (nome, preco, imagem_url, ativo, destaque)
+  values (
+    'Kit Assault',
+    1200,
+    'https://SEU-DOMINIO.vercel.app/images/kit_assault.png',
+    true,
+    true
+  )
+  returning id;
+
+  Use o ID retornado no INSERT dos itens e informe os IDs reais das skins:
+
+  insert into public.pacote_itens (pacote_id, skin_id)
+  values
+    (45, 123),
+    (45, 124);
+
+  Rode novamente o INSERT de `pacote_itens` para adicionar skins a um pacote
+  existente. Cada par pacote/skin so pode ser cadastrado uma vez.
+
+  RPC DE COMPRA DO PACOTE
+  -----------------------
+  A rota `acao=comprar_pacote_web` chama esta funcao. Ela bloqueia o saldo do
+  jogador, cobra o preco do pacote uma unica vez e insere apenas skins que ainda
+  nao estao no inventario. O botao do catalogo aparece como PACOTE ADQUIRIDO
+  quando o jogador ja possui todos os itens vinculados.
+
+  create or replace function public.comprar_pacote(
+    p_authid text,
+    p_pacote_id bigint
+  )
+  returns jsonb
+  language plpgsql
+  security definer
+  set search_path = public
+  as $$
+  declare
+    v_saldo integer;
+    v_preco integer;
+    v_total integer;
+    v_existentes integer;
+  begin
+    if p_authid is null or length(trim(p_authid)) = 0 or p_pacote_id is null then
+      return jsonb_build_object('sucesso', false, 'erro', 'Dados invalidos');
+    end if;
+
+    select moedas into v_saldo
+      from public.jogadores
+      where authid = p_authid
+      for update;
+    if not found then
+      return jsonb_build_object('sucesso', false, 'erro', 'Jogador nao encontrado');
+    end if;
+
+    select preco into v_preco
+      from public.pacotes
+      where id = p_pacote_id and ativo = true
+      for share;
+    if not found then
+      return jsonb_build_object('sucesso', false, 'erro', 'Pacote indisponivel');
+    end if;
+
+    select count(*) into v_total
+      from public.pacote_itens where pacote_id = p_pacote_id;
+    if v_total = 0 then
+      return jsonb_build_object('sucesso', false, 'erro', 'Pacote sem skins');
+    end if;
+    select count(*) into v_existentes
+      from public.pacote_itens pi
+      join public.inventario i on i.skin_id = pi.skin_id and i.authid = p_authid
+      where pi.pacote_id = p_pacote_id;
+    if v_existentes = v_total then
+      return jsonb_build_object('sucesso', false, 'erro', 'Pacote ja adquirido');
+    end if;
+    if v_saldo < v_preco then
+      return jsonb_build_object('sucesso', false, 'erro', 'Saldo insuficiente');
+    end if;
+
+    update public.jogadores
+      set moedas = moedas - v_preco, atualizado_em = now()
+      where authid = p_authid;
+    insert into public.inventario (authid, skin_id, equipada)
+      select p_authid, pi.skin_id, false
+      from public.pacote_itens pi
+      where pi.pacote_id = p_pacote_id
+        and not exists (
+          select 1 from public.inventario i
+          where i.authid = p_authid and i.skin_id = pi.skin_id
+        )
+      on conflict (authid, skin_id) do nothing;
+
+    return jsonb_build_object('sucesso', true, 'erro', null);
+  end;
+  $$;
+
+  revoke all on function public.comprar_pacote(text, bigint)
+    from public, anon, authenticated;
+  grant execute on function public.comprar_pacote(text, bigint)
+    to service_role;

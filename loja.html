@@ -31,6 +31,15 @@
   #filtro-arma { min-width: 150px; box-sizing: border-box; background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 4px; padding: 6px 10px; font-size: 12px; }
   .grid { width: 100%; text-align: center; }
   .card { display: inline-block; width: 175px; background: #21262d; border: 1px solid #30363d; border-radius: 6px; padding: 10px; margin: 6px; vertical-align: top; }
+  .card.destaque-card { border: 2px solid #e3b341; }
+  .secao-destaques { margin: 0 auto 18px; padding: 10px 0; border-bottom: 1px solid #30363d; }
+  .secao-destaques h2 { margin: 0 0 8px; color: #e3b341; font-size: 16px; text-align: left; }
+  .destaques-grid { width: 100%; text-align: center; }
+  .badge-destaque { display: inline-block; background: #e3b341; color: #0d1117; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 3px; margin-bottom: 5px; }
+  .badge-pacote { display: inline-block; background: #30363d; color: #e3b341; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 3px; margin-bottom: 5px; }
+  .pacote-itens { min-height: 34px; margin: 5px 0 8px; color: #c9d1d9; font-size: 11px; line-height: 16px; overflow-wrap: break-word; }
+  .btn-pacote { background: #9e6a03; color: #ffffff; }
+  .btn-pacote-adquirido { background: #30363d; color: #8b949e; cursor: default; }
   .card-titulo { font-size: 13px; font-weight: bold; margin-bottom: 8px; height: 30px; }
   .card img.skin-img { display: block; width: 100%; height: 95px; background: #0d1117; border-radius: 4px; margin-bottom: 8px; object-fit: contain; }
   .preco { background: #0d1117; padding: 4px; border-radius: 4px; font-size: 13px; font-weight: bold; color: #e3b341; margin-bottom: 8px; }
@@ -77,6 +86,7 @@
   <button class="btn-filtro" onclick="filtrar('escopetas', this)">ESCOPETAS</button>
   <button class="btn-filtro" onclick="filtrar('rifles', this)">RIFLES / SNIPERS</button>
   <button class="btn-filtro" onclick="filtrar('extras', this)">PESADA &amp; GRANADAS</button>
+  <button class="btn-filtro" onclick="filtrar('pacotes', this)">PACOTES</button>
   <select id="filtro-arma" onchange="filtrarArma(this.value)">
     <option value="todas">Todas as armas</option>
     <option value="faca">Faca</option>
@@ -106,6 +116,7 @@
 <script>
 var authid = getParam("authid");
 var todasSkins = [];
+var todosPacotes = [];
 var meuInventario = {};
 var categoriaAtual = "todas";
 var armaAtual = "todas";
@@ -175,6 +186,7 @@ function carregarTudo() {
     }
     document.getElementById("saldo-txt").innerHTML = res.saldo || 0;
     todasSkins = res.skins || [];
+    todosPacotes = res.pacotes || [];
     meuInventario = {};
     if (res.inventario) {
       for (var i = 0; i < res.inventario.length; i++) {
@@ -194,6 +206,19 @@ function comprarSkin(skinId) {
       carregarTudo();
     } else {
       document.getElementById("aviso").innerHTML = "Erro: " + (res ? res.erro : "Saldo insuficiente");
+    }
+  });
+}
+
+function comprarPacote(pacoteId) {
+  if (!authid) return;
+  document.getElementById("aviso").innerHTML = "Processando compra do pacote...";
+  reqApi("acao=comprar_pacote_web&authid=" + encodeURIComponent(authid) + "&pacote_id=" + encodeURIComponent(pacoteId) + "&_t=" + new Date().getTime(), function(st, res) {
+    if (res && res.sucesso) {
+      document.getElementById("aviso").innerHTML = "Pacote comprado! Digite /atualizar no chat para sincronizar suas skins.";
+      carregarTudo();
+    } else {
+      document.getElementById("aviso").innerHTML = "Erro: " + (res && res.erro ? res.erro : "Nao foi possivel comprar o pacote.");
     }
   });
 }
@@ -224,6 +249,33 @@ function desequiparSkin(skinId) {
 
 function renderizar() {
   var html = "";
+  var temDestaque = false;
+  if (categoriaAtual === "todas" && armaAtual === "todas") {
+    var destaquesHtml = "";
+    for (var p = 0; p < todosPacotes.length; p++) {
+      if (todosPacotes[p].destaque === true) {
+        destaquesHtml += renderizarCardPacote(todosPacotes[p], true);
+      }
+    }
+    for (var d = 0; d < todasSkins.length; d++) {
+      if (todasSkins[d].destaque === true) {
+        destaquesHtml += renderizarCardSkin(todasSkins[d], true);
+      }
+    }
+    if (destaquesHtml) {
+      html += '<section class="secao-destaques"><h2>DESTAQUES DA LOJA</h2><div class="destaques-grid">' + destaquesHtml + '</div></section>';
+      temDestaque = true;
+    }
+  }
+
+  if (categoriaAtual === "pacotes") {
+    for (var pacoteIndex = 0; pacoteIndex < todosPacotes.length; pacoteIndex++) {
+      html += renderizarCardPacote(todosPacotes[pacoteIndex], false);
+    }
+    document.getElementById("lista-skins").innerHTML = html || "Nenhum pacote disponivel.";
+    return;
+  }
+
   for (var i = 0; i < todasSkins.length; i++) {
     var s = todasSkins[i];
     var grupo = obterGrupoCategoria(s.categoria);
@@ -231,37 +283,70 @@ function renderizar() {
     if (categoriaAtual !== "todas" && grupo !== categoriaAtual) continue;
     if (armaAtual !== "todas" && s.categoria !== armaAtual) continue;
 
-    var jaTem = meuInventario.hasOwnProperty(s.id);
-    var equipada = (meuInventario[s.id] === true);
-    var botao = "";
-    var badge = "";
-    var estoqueLimitado = s.estoque !== null && s.estoque !== undefined;
-
-    if (estoqueLimitado && s.estoque > 0) {
-      badge = '<div class="badge-limitada">LIMITADA: ' + s.estoque + ' RESTANTES</div>';
-    } else if (estoqueLimitado && s.estoque <= 0) {
-      badge = '<div class="badge-esgotada">ESGOTADA</div>';
-    }
-
-    if (equipada) {
-      botao = '<button class="btn-acao desequipar" onclick="desequiparSkin(' + s.id + ')">DESEQUIPAR</button>';
-    } else if (jaTem) {
-      botao = '<button class="btn-acao equipar" onclick="equiparSkin(' + s.id + ')">EQUIPAR</button>';
-    } else if (estoqueLimitado && s.estoque <= 0) {
-      botao = '<button class="btn-acao esgotada" disabled>ESGOTADA</button>';
-    } else {
-      botao = '<button class="btn-acao comprar" onclick="comprarSkin(' + s.id + ')">COMPRAR</button>';
-    }
-
-    html += '<div class="card">' +
-      '<div class="card-titulo">' + s.nome + '</div>' +
-      badge +
-      '<img class="skin-img" src="' + s.imagem_url + '">' +
-      '<div class="preco">' + s.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' +
-      botao +
-    '</div>';
+    html += renderizarCardSkin(s, false);
   }
-  document.getElementById("lista-skins").innerHTML = html || "Nenhuma skin nesta categoria.";
+  document.getElementById("lista-skins").innerHTML = html || (temDestaque ? "" : "Nenhuma skin nesta categoria.");
+}
+
+function renderizarCardSkin(s, destaque) {
+  var jaTem = meuInventario.hasOwnProperty(s.id);
+  var equipada = (meuInventario[s.id] === true);
+  var botao = "";
+  var badge = destaque ? '<div class="badge-destaque">DESTAQUE</div>' : "";
+  var classeCard = destaque ? "card destaque-card" : "card";
+  var estoqueLimitado = s.estoque !== null && s.estoque !== undefined;
+
+  if (estoqueLimitado && s.estoque > 0) {
+    badge += '<div class="badge-limitada">LIMITADA: ' + s.estoque + ' RESTANTES</div>';
+  } else if (estoqueLimitado && s.estoque <= 0) {
+    badge += '<div class="badge-esgotada">ESGOTADA</div>';
+  }
+  if (equipada) {
+    botao = '<button class="btn-acao desequipar" onclick="desequiparSkin(' + s.id + ')">DESEQUIPAR</button>';
+  } else if (jaTem) {
+    botao = '<button class="btn-acao equipar" onclick="equiparSkin(' + s.id + ')">EQUIPAR</button>';
+  } else if (estoqueLimitado && s.estoque <= 0) {
+    botao = '<button class="btn-acao esgotada" disabled>ESGOTADA</button>';
+  } else {
+    botao = '<button class="btn-acao comprar" onclick="comprarSkin(' + s.id + ')">COMPRAR</button>';
+  }
+  return '<div class="' + classeCard + '">' +
+    '<div class="card-titulo">' + s.nome + '</div>' + badge +
+    '<img class="skin-img" src="' + s.imagem_url + '">' +
+    '<div class="preco">' + s.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' + botao +
+  '</div>';
+}
+
+function pacoteAdquirido(pacote) {
+  var itens = pacote.pacote_itens || [];
+  if (!itens.length) return false;
+  for (var i = 0; i < itens.length; i++) {
+    if (!meuInventario.hasOwnProperty(itens[i].skin_id)) return false;
+  }
+  return true;
+}
+
+function renderizarCardPacote(pacote, destaque) {
+  var itens = pacote.pacote_itens || [];
+  var nomes = [];
+  var botao = "";
+  var badge = destaque ? '<div class="badge-destaque">DESTAQUE</div>' : "";
+  var classeCard = destaque ? "card destaque-card" : "card";
+  for (var i = 0; i < itens.length; i++) {
+    nomes.push(itens[i].skins && itens[i].skins.nome ? itens[i].skins.nome : "Skin " + itens[i].skin_id);
+  }
+  if (pacoteAdquirido(pacote)) {
+    botao = '<button class="btn-acao btn-pacote-adquirido" disabled>PACOTE ADQUIRIDO</button>';
+  } else {
+    botao = '<button class="btn-acao btn-pacote" onclick="comprarPacote(' + pacote.id + ')">COMPRAR PACOTE</button>';
+  }
+  return '<div class="' + classeCard + '">' +
+    '<div class="badge-pacote">PACOTE BUNDLE</div>' + badge +
+    '<div class="card-titulo">' + pacote.nome + '</div>' +
+    '<img class="skin-img" src="' + (pacote.imagem_url || "") + '" alt="' + pacote.nome + '">' +
+    '<div class="pacote-itens">' + (nomes.length ? "Inclui: " + nomes.join(" + ") : "Pacote sem itens cadastrados") + '</div>' +
+    '<div class="preco">' + pacote.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' + botao +
+  '</div>';
 }
 
 function filtrar(cat, btn) {
@@ -281,7 +366,7 @@ function filtrarArma(categoria) {
     return;
   }
   var botoes = document.getElementsByClassName("btn-filtro");
-  var botoesCategorias = ["todas", "faca", "pistolas", "escopetas", "rifles", "extras"];
+  var botoesCategorias = ["todas", "faca", "pistolas", "escopetas", "rifles", "extras", "pacotes"];
   for (var i = 0; i < botoes.length; i++) {
     botoes[i].className = botoesCategorias[i] === grupo ? "btn-filtro ativo" : "btn-filtro";
   }
