@@ -75,7 +75,7 @@
   <div class="titulo">LOJA DE SKINS FDR</div>
   <div class="saldo-box">
     SEU SALDO: <span id="saldo-txt">0</span> RATO COIN
-    <img src="images/rato_coin.png" alt="RATO COIN">
+    <img src="images/rato-coin.png" alt="RATO COIN">
   </div>
 </div>
 
@@ -313,7 +313,7 @@ function renderizarCardSkin(s, destaque) {
   return '<div class="' + classeCard + '">' +
     '<div class="card-titulo">' + s.nome + '</div>' + badge +
     '<img class="skin-img" src="' + s.imagem_url + '">' +
-    '<div class="preco">' + s.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' + botao +
+    '<div class="preco">' + s.preco + ' RATO COIN <img src="images/rato-coin.png" alt="RATO COIN"></div>' + botao +
   '</div>';
 }
 
@@ -345,7 +345,7 @@ function renderizarCardPacote(pacote, destaque) {
     '<div class="card-titulo">' + pacote.nome + '</div>' +
     '<img class="skin-img" src="' + (pacote.imagem_url || "") + '" alt="' + pacote.nome + '">' +
     '<div class="pacote-itens">' + (nomes.length ? "Inclui: " + nomes.join(" + ") : "Pacote sem itens cadastrados") + '</div>' +
-    '<div class="preco">' + pacote.preco + ' RATO COIN <img src="images/rato_coin.png" alt="RATO COIN"></div>' + botao +
+    '<div class="preco">' + pacote.preco + ' RATO COIN <img src="images/rato-coin.png" alt="RATO COIN"></div>' + botao +
   '</div>';
 }
 

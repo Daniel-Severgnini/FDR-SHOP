@@ -331,7 +331,7 @@ Isso nao apaga skins do catalogo. Nao execute para outros AuthIDs.
 6. CONFERENCIA
 --------------
 - O HTML usa /api/cs?acao=loja_web, comprar_web, equipar_web e desequipar_web,
-  a imagem images/rato_coin.png e filtros todas/faca/ak47/m4a1/awp/deagle.
+  a imagem images/rato-coin.png e filtros todas/faca/ak47/m4a1/awp/deagle.
 - Os arquivos em cstrike/models/... precisam existir tambem no FastDL.
 - Mantenha a service_role key e FDR_API_SECRET exclusivamente em configuracoes
   privadas de servidor; nao os inclua em HTML, logs publicos ou repositorios.
