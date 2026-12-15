@@ -23,7 +23,7 @@
   .container { max-width: 1180px; margin: 0 auto; }
   .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #21262d; border: 1px solid #30363d; padding: 10px 16px; border-radius: 6px; margin-bottom: 12px; }
   .titulo { font-size: 20px; font-weight: bold; color: #e3b341; line-height: 36px; }
-  .saldo-box { background: #161b22; border: 1px solid #e3b341; padding: 4px 12px; border-radius: 4px; font-size: 16px; font-weight: bold; }
+  .saldo-box { background: #161b22; border: 1 solid #e3b341; padding: 4px 12px; border-radius: 4px; font-size: 16px; font-weight: bold; }
   .saldo-box img { width: 45px; height: 45px; vertical-align: middle; margin-left: 6px; }
   .filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-bottom: 16px; }
   .btn-filtro { flex: 0 1 auto; min-width: 0; background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 7px 12px; margin: 0; cursor: pointer; font-size: 12px; font-weight: bold; border-radius: 4px; white-space: nowrap; }
@@ -66,8 +66,12 @@
     .preco { font-size: 14px; }
     .btn-acao { font-size: 13px; padding: 9px; }
   }
+  .subfiltros { margin-top: 8px; display: none; }
+  .btn-subfiltro { flex: 0 1 auto; min-width: 0; background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 5px 8px; margin: 2px; cursor: pointer; font-size: 11px; font-weight: bold; border-radius: 3px; white-space: nowrap; }
+  .btn-subfiltro.ativo, .btn-subfiltro:hover { background: #e3b341; color: #0d1117; border-color: #e3b341; text-shadow: none; }
 </style>
 </head>
+
 <body>
 
 <div class="container">
@@ -87,27 +91,10 @@
   <button class="btn-filtro" onclick="filtrar('rifles', this)">RIFLES / SNIPERS</button>
   <button class="btn-filtro" onclick="filtrar('extras', this)">PESADA &amp; GRANADAS</button>
   <button class="btn-filtro" onclick="filtrar('pacotes', this)">PACOTES</button>
-  <select id="filtro-arma" onchange="filtrarArma(this.value)">
-    <option value="todas">Todas as armas</option>
-    <option value="faca">Faca</option>
-    <option value="glock">Glock</option>
-    <option value="usp">USP</option>
-    <option value="deagle">Deagle</option>
-    <option value="elite">Elite</option>
-    <option value="m3">M3</option>
-    <option value="xm">XM1014</option>
-    <option value="galil">Galil</option>
-    <option value="famas">FAMAS</option>
-    <option value="ak47">AK-47</option>
-    <option value="m4a1">M4A1</option>
-    <option value="scout">Scout</option>
-    <option value="awp">AWP</option>
-    <option value="m249">M249</option>
-    <option value="he">HE Grenade</option>
-    <option value="flash">Flashbang</option>
-    <option value="smoke">Smoke</option>
-  </select>
+  <button class="btn-filtro" onclick="filtrar('inventario', this)">MEU INVENTÁRIO</button>
 </div>
+
+<div id="subfiltros" class="subfiltros"></div>
 
 <div id="aviso"></div>
 <div class="grid" id="lista-skins">Carregando catalogo...</div>
@@ -276,6 +263,23 @@ function renderizar() {
     return;
   }
 
+  if (categoriaAtual === "inventario") {
+    var inventarioHtml = "";
+    for (var i = 0; i < todasSkins.length; i++) {
+      var s = todasSkins[i];
+      if (meuInventario.hasOwnProperty(s.id)) {
+        inventarioHtml += renderizarCardSkin(s, false);
+      }
+    }
+    if (inventarioHtml) {
+      document.getElementById("lista-skins").innerHTML = inventarioHtml;
+    } else {
+      document.getElementById("lista-skins").innerHTML = "Voce ainda nao possui nenhuma skin no inventario.";
+    }
+    renderizarSubFiltros();
+    return;
+  }
+
   for (var i = 0; i < todasSkins.length; i++) {
     var s = todasSkins[i];
     var grupo = obterGrupoCategoria(s.categoria);
@@ -355,27 +359,96 @@ function filtrar(cat, btn) {
   btn.className = "btn-filtro ativo";
   categoriaAtual = cat;
   armaAtual = "todas";
-  document.getElementById("filtro-arma").value = "todas";
+  // Esconder subfiltros por default
+  var subfiltrosDiv = document.getElementById("subfiltros");
+  subfiltrosDiv.style.display = "none";
+  // Mostrar subfiltros apenas para grupos de armas
+  if (cat === "pistolas" || cat === "escopetas" || cat === "rifles" || cat === "extras") {
+    subfiltrosDiv.style.display = "block";
+    renderizarSubFiltros();
+  }
   renderizar();
 }
 
-function filtrarArma(categoria) {
-  var grupo = categoria === "todas" ? "todas" : obterGrupoCategoria(categoria);
-  if (categoria !== "todas" && !grupo) {
-    document.getElementById("filtro-arma").value = "todas";
-    return;
-  }
-  var botoes = document.getElementsByClassName("btn-filtro");
-  var botoesCategorias = ["todas", "faca", "pistolas", "escopetas", "rifles", "extras", "pacotes"];
-  for (var i = 0; i < botoes.length; i++) {
-    botoes[i].className = botoesCategorias[i] === grupo ? "btn-filtro ativo" : "btn-filtro";
-  }
-  categoriaAtual = grupo;
-  armaAtual = categoria;
+function filtrarSubFiltro(valor, btn) {
+  var botoes = document.getElementsByClassName("btn-subfiltro");
+  for (var i = 0; i < botoes.length; i++) botoes[i].className = "btn-subfiltro";
+  btn.className = "btn-subfiltro ativo";
+  armaAtual = valor;
   renderizar();
+}
+
+function renderizarSubFiltros() {
+  var subfiltrosDiv = document.getElementById("subfiltros");
+  // Limpar subfiltros existentes
+  subfiltrosDiv.innerHTML = "";
+  subfiltrosDiv.style.display = "block";
+  
+  var subfiltros = [];
+  
+  if (categoriaAtual === "pistolas") {
+    subfiltros = ["Todas Pistolas", "Glock", "USP", "Deagle", "Elite"];
+  } else if (categoriaAtual === "escopetas") {
+    subfiltros = ["Todas Escopetas", "M3", "XM1014"];
+  } else if (categoriaAtual === "rifles") {
+    subfiltros = ["Todos Rifles", "Galil", "FAMAS", "AK-47", "M4A1", "Scout", "AWP"];
+  } else if (categoriaAtual === "extras") {
+    subfiltros = ["Todos", "M249", "HE", "Flash", "Smoke"];
+  }
+  
+  if (subfiltros.length > 0) {
+    for (var i = 0; i < subfiltros.length; i++) {
+      var btn = document.createElement("button");
+      btn.className = "btn-subfiltro";
+      if (subfiltros[i] === "Todas Pistolas") {
+        btn.onclick = function() { filtrarSubFiltro("todas", this); };
+      } else if (subfiltros[i] === "Glock") {
+        btn.onclick = function() { filtrarSubFiltro("glock", this); };
+      } else if (subfiltros[i] === "USP") {
+        btn.onclick = function() { filtrarSubFiltro("usp", this); };
+      } else if (subfiltros[i] === "Deagle") {
+        btn.onclick = function() { filtrarSubFiltro("deagle", this); };
+      } else if (subfiltros[i] === "Elite") {
+        btn.onclick = function() { filtrarSubFiltro("elite", this); };
+      } else if (subfiltros[i] === "Todas Escopetas") {
+        btn.onclick = function() { filtrarSubFiltro("todas", this); };
+      } else if (subfiltros[i] === "M3") {
+        btn.onclick = function() { filtrarSubFiltro("m3", this); };
+      } else if (subfiltros[i] === "XM1014") {
+        btn.onclick = function() { filtrarSubFiltro("xm", this); };
+      } else if (subfiltros[i] === "Todos Rifles") {
+        btn.onclick = function() { filtrarSubFiltro("todas", this); };
+      } else if (subfiltros[i] === "Galil") {
+        btn.onclick = function() { filtrarSubFiltro("galil", this); };
+      } else if (subfiltros[i] === "FAMAS") {
+        btn.onclick = function() { filtrarSubFiltro("famas", this); };
+      } else if (subfiltros[i] === "AK-47") {
+        btn.onclick = function() { filtrarSubFiltro("ak47", this); };
+      } else if (subfiltros[i] === "M4A1") {
+        btn.onclick = function() { filtrarSubFiltro("m4a1", this); };
+      } else if (subfiltros[i] === "Scout") {
+        btn.onclick = function() { filtrarSubFiltro("scout", this); };
+      } else if (subfiltros[i] === "AWP") {
+        btn.onclick = function() { filtrarSubFiltro("awp", this); };
+      } else if (subfiltros[i] === "Todos") {
+        btn.onclick = function() { filtrarSubFiltro("todas", this); };
+      } else if (subfiltros[i] === "M249") {
+        btn.onclick = function() { filtrarSubFiltro("m249", this); };
+      } else if (subfiltros[i] === "HE") {
+        btn.onclick = function() { filtrarSubFiltro("he", this); };
+      } else if (subfiltros[i] === "Flash") {
+        btn.onclick = function() { filtrarSubFiltro("flash", this); };
+      } else if (subfiltros[i] === "Smoke") {
+        btn.onclick = function() { filtrarSubFiltro("smoke", this); };
+      }
+      btn.innerHTML = subfiltros[i];
+      subfiltrosDiv.appendChild(btn);
+    }
+  }
 }
 
 carregarTudo();
 </script>
+
 </body>
 </html>
